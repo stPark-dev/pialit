@@ -1,13 +1,81 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { PracticeSession } from '../app/practice-session';
+import { QuizService } from '../app/quiz-service';
+import { LessonService } from '../app/lesson-service';
+import { BackupService } from '../app/backup-service';
+import { IdbLibrary } from '../adapters/storage/idb-library';
+import { IdbLearning } from '../adapters/storage/idb-learning';
+import { loadLessons } from '../content/lessons';
 import { SessionContext } from './session-context';
+import { QuizContext } from './quiz-context';
+import { LessonContext } from './lesson-context';
 import { LibraryScreen } from './LibraryScreen';
 import { PracticeScreen } from './PracticeScreen';
+import { TodayScreen } from './TodayScreen';
+import { SettingsScreen } from './SettingsScreen';
+import { ErrorBoundary } from './ErrorBoundary';
+import { UpdateBanner } from './UpdateBanner';
+
+// VexFlow(악보 폰트 포함)를 쓰는 화면은 처음 열 때만 불러온다
+const QuizScreen = lazy(() => import('./QuizScreen').then((m) => ({ default: m.QuizScreen })));
+const LessonScreen = lazy(() => import('./LessonScreen').then((m) => ({ default: m.LessonScreen })));
+
+type Screen = 'today' | 'learn' | 'quiz' | 'library' | 'settings' | 'practice';
+type NavScreen = Exclude<Screen, 'practice'>;
+const NAV: { id: NavScreen; label: string; icon: string }[] = [
+  { id: 'today', label: '오늘', icon: '◎' },
+  { id: 'learn', label: '레슨', icon: '❖' },
+  { id: 'quiz', label: '퀴즈', icon: '♩' },
+  { id: 'library', label: '악보함', icon: '▤' },
+  { id: 'settings', label: '설정', icon: '⚙' },
+];
+const NAV_IDS = new Set<string>(NAV.map((n) => n.id));
+
+const fromHash = (): NavScreen => {
+  const h = window.location.hash.replace(/^#\/?/, '');
+  return NAV_IDS.has(h) ? (h as NavScreen) : 'today';
+};
+
+function createServices() {
+  const library = new IdbLibrary();
+  const learning = new IdbLearning();
+  const { lessons, errors } = loadLessons();
+  if (errors.length) console.error('레슨 데이터 오류', errors);
+  return {
+    session: new PracticeSession(library),
+    quiz: new QuizService(learning),
+    lessons: new LessonService(learning, lessons),
+    backup: new BackupService(library, learning),
+  };
+}
 
 export function App() {
-  const [session] = useState(() => new PracticeSession());
-  const [screen, setScreen] = useState<'library' | 'practice'>('library');
-  if (import.meta.env.DEV) (window as unknown as { __session: PracticeSession }).__session = session;
+  const [svc] = useState(createServices);
+  const { session, quiz, lessons, backup } = svc;
+  const [screen, setScreen] = useState<Screen>(fromHash);
+  if (import.meta.env.DEV) Object.assign(window as object, { __session: session, __quiz: quiz, __lessons: lessons });
+
+  const go = (s: Screen, lessonId?: string) => {
+    if (s === 'learn' && lessonId) lessons.open(lessonId);
+    setScreen(s);
+    // 화면 이동은 기록에 쌓아 안드로이드 뒤로 가기가 앱 안에서 동작하게 한다
+    if (s !== 'practice' && fromHash() !== s) window.history.pushState(null, '', `#/${s}`);
+  };
+
+  useEffect(() => {
+    const onNav = () => setScreen((cur) => (cur === 'practice' ? cur : fromHash()));
+    window.addEventListener('popstate', onNav);
+    window.addEventListener('hashchange', onNav);
+    return () => {
+      window.removeEventListener('popstate', onNav);
+      window.removeEventListener('hashchange', onNav);
+    };
+  }, []);
+
+  // 기기 저장 공간이 부족해도 악보함·학습 기록(유일한 사본)이 지워지지 않도록 영속 저장 요청
+  useEffect(() => {
+    void navigator.storage?.persist?.().catch(() => undefined);
+  }, []);
 
   // 첫 사용자 조작에서 오디오 잠금 해제 (안드로이드 자동 재생 정책)
   useEffect(() => {
@@ -20,18 +88,59 @@ export function App() {
     };
   }, [session]);
 
+  const loading = <div className="p-6 text-label text-ink-muted">준비 중…</div>;
   return (
+    <ErrorBoundary onReset={() => backup.resetAll()}>
     <SessionContext.Provider value={session}>
-      {screen === 'library' ? (
-        <LibraryScreen onOpen={() => setScreen('practice')} />
-      ) : (
-        <PracticeScreen
-          onBack={() => {
-            session.close();
-            setScreen('library');
-          }}
-        />
-      )}
+      <QuizContext.Provider value={quiz}>
+        <LessonContext.Provider value={lessons}>
+          {screen === 'practice' ? (
+            <PracticeScreen
+              onBack={() => {
+                session.close();
+                go('library');
+              }}
+            />
+          ) : (
+            <div className="flex h-full flex-col bg-bg">
+            <UpdateBanner />
+            <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+              <nav aria-label="주 메뉴" className="order-last flex border-t border-line bg-surface sm:order-first sm:w-20 sm:flex-col sm:border-r sm:border-t-0 sm:pt-3">
+                {NAV.map((n) => (
+                  <button
+                    key={n.id}
+                    aria-current={screen === n.id ? 'page' : undefined}
+                    onClick={() => go(n.id)}
+                    className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-caption font-semibold text-ink-muted aria-[current=page]:text-accent sm:h-16 sm:flex-none"
+                    data-testid={`nav-${n.id}`}
+                  >
+                    <span aria-hidden="true" className="text-title leading-none">{n.icon}</span>
+                    {n.label}
+                  </button>
+                ))}
+              </nav>
+              <div className="min-h-0 flex-1 overflow-auto">
+                {screen === 'today' && <TodayScreen go={go} />}
+                {screen === 'learn' && <Suspense fallback={loading}><LessonScreen /></Suspense>}
+                {screen === 'quiz' && <Suspense fallback={loading}><QuizScreen /></Suspense>}
+                {screen === 'library' && <LibraryScreen onOpen={() => go('practice')} />}
+                {screen === 'settings' && (
+                  <SettingsScreen
+                    backup={backup}
+                    onDataChanged={() => {
+                      lessons.close();
+                      void quiz.init();
+                      void lessons.init();
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+            </div>
+          )}
+        </LessonContext.Provider>
+      </QuizContext.Provider>
     </SessionContext.Provider>
+    </ErrorBoundary>
   );
 }

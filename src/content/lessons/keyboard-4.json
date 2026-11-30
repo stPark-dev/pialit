@@ -1,0 +1,102 @@
+{
+  "id": "keyboard-4",
+  "course": "keyboard",
+  "order": 4,
+  "version": 1,
+  "title": "오선 음표와 건반 연결",
+  "summary": "악보를 보고 바로 건반을 찾는 연습",
+  "steps": [
+    {
+      "kind": "explain",
+      "body": [
+        "오선에서 한 칸(줄→칸, 칸→줄) 올라가면 건반에서는 오른쪽 흰 건반 하나입니다.",
+        "높은음자리표는 주로 가운데 도 위쪽, 낮은음자리표는 가운데 도 아래쪽입니다."
+      ]
+    },
+    {
+      "kind": "try",
+      "prompt": "악보의 세 음을 차례로 눌러 보세요",
+      "visual": {
+        "kind": "staff",
+        "clef": "treble",
+        "notes": [
+          {
+            "step": "C",
+            "octave": 4
+          },
+          {
+            "step": "E",
+            "octave": 4
+          },
+          {
+            "step": "G",
+            "octave": 4
+          }
+        ]
+      },
+      "range": [
+        48,
+        84
+      ],
+      "expect": {
+        "mode": "sequence",
+        "notes": [
+          60,
+          64,
+          67
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "낮은음자리표의 세 음을 차례로 눌러 보세요",
+      "visual": {
+        "kind": "staff",
+        "clef": "bass",
+        "notes": [
+          {
+            "step": "C",
+            "octave": 3
+          },
+          {
+            "step": "E",
+            "octave": 3
+          },
+          {
+            "step": "G",
+            "octave": 3
+          }
+        ]
+      },
+      "range": [
+        36,
+        60
+      ],
+      "expect": {
+        "mode": "sequence",
+        "notes": [
+          48,
+          52,
+          55
+        ]
+      }
+    },
+    {
+      "kind": "quiz",
+      "questions": [
+        {
+          "type": "T02",
+          "clef": "treble",
+          "step": "F",
+          "octave": 4
+        },
+        {
+          "type": "T02",
+          "clef": "bass",
+          "step": "A",
+          "octave": 3
+        }
+      ]
+    }
+  ]
+}

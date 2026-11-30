@@ -1,0 +1,74 @@
+{
+  "id": "reading-5",
+  "course": "reading",
+  "order": 5,
+  "version": 1,
+  "title": "옥타브",
+  "summary": "같은 이름의 음이 여덟 음마다 반복된다",
+  "steps": [
+    {
+      "kind": "explain",
+      "title": "옥타브",
+      "body": [
+        "도에서 다음 도까지를 한 옥타브라고 합니다. 한 옥타브 높은 음은 같은 이름이고, 진동수가 두 배입니다.",
+        "이 앱은 음 이름 뒤에 옥타브 번호를 붙입니다. 가운데 도는 C4(도4), 한 옥타브 위는 C5(도5)입니다."
+      ],
+      "visual": {
+        "kind": "keyboard",
+        "lo": 48,
+        "hi": 84,
+        "highlight": [
+          {
+            "midi": 48,
+            "label": "도3"
+          },
+          {
+            "midi": 60,
+            "label": "도4"
+          },
+          {
+            "midi": 72,
+            "label": "도5"
+          },
+          {
+            "midi": 84,
+            "label": "도6"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "도3 → 도4 → 도5 순서로 눌러 보세요",
+      "range": [
+        48,
+        84
+      ],
+      "expect": {
+        "mode": "sequence",
+        "notes": [
+          48,
+          60,
+          72
+        ]
+      }
+    },
+    {
+      "kind": "quiz",
+      "questions": [
+        {
+          "type": "T02",
+          "clef": "treble",
+          "step": "C",
+          "octave": 5
+        },
+        {
+          "type": "T02",
+          "clef": "bass",
+          "step": "C",
+          "octave": 3
+        }
+      ]
+    }
+  ]
+}

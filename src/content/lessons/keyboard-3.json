@@ -1,0 +1,71 @@
+{
+  "id": "keyboard-3",
+  "course": "keyboard",
+  "order": 3,
+  "version": 1,
+  "title": "반음과 온음",
+  "summary": "바로 옆 건반은 반음, 하나 건너면 온음",
+  "steps": [
+    {
+      "kind": "explain",
+      "body": [
+        "검은 건반을 포함해 바로 옆 건반까지의 거리를 반음이라고 합니다. 반음 두 개가 온음입니다.",
+        "미와 파, 시와 도 사이에는 검은 건반이 없어서 흰 건반끼리 반음입니다."
+      ],
+      "visual": {
+        "kind": "keyboard",
+        "lo": 60,
+        "hi": 72,
+        "highlight": [
+          {
+            "midi": 64,
+            "label": "미"
+          },
+          {
+            "midi": 65,
+            "label": "파"
+          },
+          {
+            "midi": 71,
+            "label": "시"
+          },
+          {
+            "midi": 72,
+            "label": "도"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "반음 관계인 흰 건반 두 개, 미와 파를 차례로 눌러 보세요",
+      "range": [
+        60,
+        72
+      ],
+      "expect": {
+        "mode": "sequence",
+        "notes": [
+          64,
+          65
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "도에서 온음 위인 레까지 차례로 눌러 보세요",
+      "range": [
+        60,
+        72
+      ],
+      "expect": {
+        "mode": "sequence",
+        "notes": [
+          60,
+          62
+        ]
+      },
+      "hint": "도와 레 사이에는 검은 건반이 하나 있어 반음 두 개 = 온음입니다."
+    }
+  ]
+}

@@ -5,7 +5,7 @@ const dbg = (page: import('@playwright/test').Page) => page.evaluate(() => (wind
 test('MusicXML → 악보(대보표)·음표 매핑 누락 0·원본/추천 손가락 번호 표시', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
   await expect(page.getByTestId('title')).toHaveText('Minuet in G (simplified test arrangement)');
   await expect(page.getByTestId('view-split')).toHaveAttribute('aria-pressed', 'true');
@@ -20,7 +20,7 @@ test('MusicXML → 악보(대보표)·음표 매핑 누락 0·원본/추천 손�
 });
 
 test('재생하면 악보 커서가 진행, 보기를 바꿔도 위치·속도 유지 (PRC-40)', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
   await expect(page.getByTestId('sheet').locator('svg')).toBeVisible({ timeout: 15_000 });
   await page.getByLabel('재생 속도').selectOption('1.5');
@@ -38,7 +38,7 @@ test('재생하면 악보 커서가 진행, 보기를 바꿔도 위치·속도 �
 });
 
 test('악보함: 연 파일이 저장되고 새로고침 후에도 남아 다시 열 수 있음, MXL도 등록', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   await expect(page.getByText('아직 등록한 곡이 없습니다')).toBeVisible();
   await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.mxl');
   await expect(page.getByTestId('title')).toHaveText('Minuet in G (simplified test arrangement)');
@@ -56,7 +56,7 @@ test('악보함: 연 파일이 저장되고 새로고침 후에도 남아 다시
 });
 
 test('악보함: 즐겨찾기 토글, 삭제(확인 후)', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles('tests/fixtures/two-hand-scale.mid');
   await page.getByLabel('악보함으로 돌아가기').click();
   const star = page.getByRole('button', { name: 'two-hand-scale 즐겨찾기' });

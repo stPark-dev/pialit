@@ -1,0 +1,136 @@
+{
+  "id": "reading-3",
+  "course": "reading",
+  "order": 3,
+  "version": 1,
+  "title": "낮은음자리표 음 읽기",
+  "summary": "줄의 음 솔·시·레·파·라, 칸의 음 라·도·미·솔",
+  "steps": [
+    {
+      "kind": "explain",
+      "title": "줄에 있는 음",
+      "body": [
+        "아래 첫째 줄부터: 솔 · 시 · 레 · 파 · 라 (G2 B2 D3 F3 A3)."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "bass",
+        "notes": [
+          {
+            "step": "G",
+            "octave": 2,
+            "label": "솔"
+          },
+          {
+            "step": "B",
+            "octave": 2,
+            "label": "시"
+          },
+          {
+            "step": "D",
+            "octave": 3,
+            "label": "레"
+          },
+          {
+            "step": "F",
+            "octave": 3,
+            "label": "파"
+          },
+          {
+            "step": "A",
+            "octave": 3,
+            "label": "라"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "explain",
+      "title": "칸에 있는 음",
+      "body": [
+        "아래 첫째 칸부터: 라 · 도 · 미 · 솔 (A2 C3 E3 G3).",
+        "같은 위치라도 음 이름이 다릅니다. 낮은음자리표의 이름은 높은음자리표의 같은 위치보다 3도 위(두 글자 뒤)입니다. 예: 첫째 줄은 높은음자리표에서 미, 낮은음자리표에서 솔."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "bass",
+        "notes": [
+          {
+            "step": "A",
+            "octave": 2,
+            "label": "라"
+          },
+          {
+            "step": "C",
+            "octave": 3,
+            "label": "도"
+          },
+          {
+            "step": "E",
+            "octave": 3,
+            "label": "미"
+          },
+          {
+            "step": "G",
+            "octave": 3,
+            "label": "솔"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "오선의 음(넷째 줄)을 건반에서 눌러 보세요",
+      "visual": {
+        "kind": "staff",
+        "clef": "bass",
+        "notes": [
+          {
+            "step": "F",
+            "octave": 3
+          }
+        ]
+      },
+      "range": [
+        43,
+        64
+      ],
+      "expect": {
+        "mode": "any",
+        "notes": [
+          53
+        ]
+      },
+      "hint": "넷째 줄은 파(F3)입니다. 가운데 도 바로 아래 옥타브의 파예요."
+    },
+    {
+      "kind": "quiz",
+      "questions": [
+        {
+          "type": "T01",
+          "clef": "bass",
+          "step": "G",
+          "octave": 2
+        },
+        {
+          "type": "T01",
+          "clef": "bass",
+          "step": "C",
+          "octave": 3
+        },
+        {
+          "type": "T01",
+          "clef": "bass",
+          "step": "A",
+          "octave": 3
+        },
+        {
+          "type": "T02",
+          "clef": "bass",
+          "step": "D",
+          "octave": 3
+        }
+      ]
+    }
+  ]
+}

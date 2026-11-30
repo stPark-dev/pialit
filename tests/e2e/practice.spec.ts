@@ -6,7 +6,7 @@ const debug = (page: import('@playwright/test').Page) => page.evaluate(() => (wi
 test('E2E-01: MIDI 열기 → 추천 운지 → 재생 → 위치 진행·음 예약', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles('tests/fixtures/two-hand-scale.mid');
   await expect(page.getByTestId('title')).toHaveText('two-hand-scale');
   await expect(page.getByTestId('status')).toContainText('추천 운지', { timeout: 10_000 });
@@ -31,7 +31,7 @@ test('E2E-01: MIDI 열기 → 추천 운지 → 재생 → 위치 진행·음 �
 });
 
 test('E2E-08: MIDI 장치 없이 가상 건반 입력 → 눌림 상태', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles('tests/fixtures/two-hand-scale.mid');
   await expect(page.getByTestId('title')).toHaveText('two-hand-scale');
   const key = page.locator('[data-midi="60"]');
@@ -49,7 +49,7 @@ test('E2E-08: MIDI 장치 없이 가상 건반 입력 → 눌림 상태', async 
 });
 
 test('MIDI 확장자지만 내용이 깨진 파일 → 오류 표시, 크래시 없음', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles({ name: 'bad.mid', mimeType: 'audio/midi', buffer: Buffer.from('not midi') });
   await expect(page.getByRole('alert')).toContainText('MIDI 파일을 읽을 수 없습니다');
 });

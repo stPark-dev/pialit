@@ -1,0 +1,101 @@
+{
+  "id": "reading-1",
+  "course": "reading",
+  "order": 1,
+  "version": 1,
+  "title": "오선과 음자리표",
+  "summary": "다섯 줄과 네 칸, 그리고 음자리표가 알려 주는 기준음",
+  "steps": [
+    {
+      "kind": "explain",
+      "title": "오선",
+      "body": [
+        "악보는 다섯 개의 가로줄(오선) 위에 음표를 적습니다.",
+        "줄과 칸은 아래에서부터 셉니다: 첫째 줄, 첫째 칸, 둘째 줄 … 다섯째 줄.",
+        "음표가 위에 있을수록 높은 소리입니다."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "treble",
+        "notes": [
+          {
+            "step": "E",
+            "octave": 4,
+            "label": "첫째 줄"
+          },
+          {
+            "step": "F",
+            "octave": 4,
+            "label": "첫째 칸"
+          },
+          {
+            "step": "G",
+            "octave": 4,
+            "label": "둘째 줄"
+          },
+          {
+            "step": "A",
+            "octave": 4,
+            "label": "둘째 칸"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "explain",
+      "title": "높은음자리표",
+      "body": [
+        "높은음자리표는 둘째 줄을 감싸며 그려집니다. 그 둘째 줄이 '솔'(G4)입니다.",
+        "주로 오른손이 치는 높은 음역에 씁니다."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "treble",
+        "notes": [
+          {
+            "step": "G",
+            "octave": 4,
+            "label": "솔"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "explain",
+      "title": "낮은음자리표",
+      "body": [
+        "낮은음자리표의 두 점은 넷째 줄을 사이에 둡니다. 그 넷째 줄이 '파'(F3)입니다.",
+        "주로 왼손이 치는 낮은 음역에 씁니다."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "bass",
+        "notes": [
+          {
+            "step": "F",
+            "octave": 3,
+            "label": "파"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "quiz",
+      "prompt": "음자리표가 알려 주는 기준음을 찾아보세요",
+      "questions": [
+        {
+          "type": "T01",
+          "clef": "treble",
+          "step": "G",
+          "octave": 4
+        },
+        {
+          "type": "T01",
+          "clef": "bass",
+          "step": "F",
+          "octave": 3
+        }
+      ]
+    }
+  ]
+}

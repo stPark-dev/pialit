@@ -19,5 +19,6 @@ export const REQS: Req[] = [
   ['score-accent', 'score-paper', 3, '악보 현재 음 강조·커서'],
   ['key-rh', 'key-white', 3, '건반 오른손 강조'], ['key-lh', 'key-white', 3, '건반 왼손 강조'],
   ['key-black', 'key-white', 3, '검은/흰 건반 구분'], ['key-held', 'key-white', 3, '누른 흰 건반'],
+  ['on-key-held', 'key-held', 4.5, '강조 건반 위 라벨·운지 번호'],
 ];
 

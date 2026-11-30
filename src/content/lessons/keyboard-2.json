@@ -1,0 +1,93 @@
+{
+  "id": "keyboard-2",
+  "course": "keyboard",
+  "order": 2,
+  "version": 1,
+  "title": "계이름과 건반 위치",
+  "summary": "도부터 시까지 흰 건반 일곱 개",
+  "steps": [
+    {
+      "kind": "explain",
+      "body": [
+        "흰 건반은 왼쪽부터 도 · 레 · 미 · 파 · 솔 · 라 · 시가 반복됩니다.",
+        "검은 건반 3개 묶음 바로 왼쪽 흰 건반은 '파'입니다."
+      ],
+      "visual": {
+        "kind": "keyboard",
+        "lo": 60,
+        "hi": 72,
+        "highlight": [
+          {
+            "midi": 60,
+            "label": "도"
+          },
+          {
+            "midi": 62,
+            "label": "레"
+          },
+          {
+            "midi": 64,
+            "label": "미"
+          },
+          {
+            "midi": 65,
+            "label": "파"
+          },
+          {
+            "midi": 67,
+            "label": "솔"
+          },
+          {
+            "midi": 69,
+            "label": "라"
+          },
+          {
+            "midi": 71,
+            "label": "시"
+          },
+          {
+            "midi": 72,
+            "label": "도"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "가운데 도부터 한 옥타브 위 도까지 흰 건반을 차례로 눌러 보세요",
+      "range": [
+        60,
+        72
+      ],
+      "expect": {
+        "mode": "sequence",
+        "notes": [
+          60,
+          62,
+          64,
+          65,
+          67,
+          69,
+          71,
+          72
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "이번에는 '파'를 하나 찾아 눌러 보세요",
+      "range": [
+        48,
+        72
+      ],
+      "expect": {
+        "mode": "any",
+        "notes": [
+          53,
+          65
+        ]
+      },
+      "hint": "검은 건반 3개 묶음 바로 왼쪽입니다."
+    }
+  ]
+}

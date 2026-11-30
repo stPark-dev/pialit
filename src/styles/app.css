@@ -31,6 +31,7 @@
   --score-accent: #1459CF;
   --score-review: #8A6A00;
   --key-black: #141820;
+  --on-key-held: #FFFFFF;
   --key-rh: #2F6FDB;
   --on-key-rh: #FFFFFF;
   --key-lh: #C96A14;
@@ -66,6 +67,7 @@
   --score-accent: #1459CF;
   --score-review: #8A6A00;
   --key-black: #141820;
+  --on-key-held: #FFFFFF;
   --key-rh: #2F6FDB;
   --on-key-rh: #FFFFFF;
   --key-lh: #C96A14;
@@ -101,6 +103,7 @@
   --score-accent: #1459CF;
   --score-review: #8A6A00;
   --key-black: #141820;
+  --on-key-held: #FFFFFF;
   --key-rh: #2F6FDB;
   --on-key-rh: #FFFFFF;
   --key-lh: #C96A14;
@@ -134,6 +137,7 @@
   --color-key-black: var(--key-black);
   --color-key-label: var(--key-label);
   --color-key-held: var(--key-held);
+  --color-on-key-held: var(--on-key-held);
   --color-key-rh: var(--key-rh);
   --color-on-key-rh: var(--on-key-rh);
   --color-key-lh: var(--key-lh);

@@ -28,8 +28,18 @@ export class IdbLibrary implements LibraryRepository {
         if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('sources')) db.createObjectStore('sources');
       };
-      open.onsuccess = () => res(open.result);
+      open.onsuccess = () => {
+        open.result.onversionchange = () => {
+          open.result.close();
+          this.dbp = null;
+        };
+        res(open.result);
+      };
       open.onerror = () => rej(open.error ?? new Error('악보함 데이터베이스를 열 수 없습니다'));
+      open.onblocked = () => {
+        this.dbp = null;
+        rej(new Error('다른 탭에서 PIALIT이 열려 있어 업데이트를 마치지 못했습니다. 다른 탭을 닫고 새로고침해 주세요.'));
+      };
     });
     return this.dbp;
   }
@@ -103,6 +113,32 @@ export class IdbLibrary implements LibraryRepository {
     t.songs.put(next);
     await t.done;
     return next;
+  }
+
+  /** 백업 복원: 한 트랜잭션에서 모두 지우고 다시 채운다. id·해시는 원본 바이트로 다시 계산 */
+  async replaceAll(entries: readonly { song: LibrarySong; bytes: Uint8Array }[]): Promise<void> {
+    const prepared = await Promise.all(
+      entries.map(async ({ song, bytes }) => {
+        const hash = await sha256Hex(bytes);
+        return { song: { ...song, id: `s-${hash.slice(0, 20)}`, sourceHash: hash, sizeBytes: bytes.byteLength }, bytes };
+      }),
+    );
+    const t = await this.tx('readwrite');
+    t.songs.clear();
+    t.sources.clear();
+    for (const { song, bytes } of prepared) {
+      t.songs.put(song);
+      t.sources.put(bytes, song.id);
+    }
+    await t.done;
+  }
+
+  /** 전체 초기화 */
+  async clearAll(): Promise<void> {
+    const t = await this.tx('readwrite');
+    t.songs.clear();
+    t.sources.clear();
+    await t.done;
   }
 
   async remove(id: string): Promise<void> {

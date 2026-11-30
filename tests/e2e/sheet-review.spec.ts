@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function openScore(page: Page, name: string) {
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles(`tests/fixtures/${name}`);
   await expect(page.getByTestId('sheet').locator('svg')).toBeVisible({ timeout: 20_000 });
   await expect.poll(() => page.evaluate(() => !!(window as any).__sheet)).toBe(true);
@@ -43,7 +43,7 @@ test('리뷰 높음-1: 오른손·왼손이 다른 part여도 매핑 누락 0, 3
 });
 
 test('리뷰 높음-4: 운지 계산을 기다리지 않고 바로 연습 화면으로', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#/library');
   await page.evaluate(() => {
     const W = window.Worker;
     (window as any).Worker = class extends W {

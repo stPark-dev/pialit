@@ -1,0 +1,114 @@
+{
+  "id": "reading-4",
+  "course": "reading",
+  "order": 4,
+  "version": 1,
+  "title": "덧줄과 가운데 도",
+  "summary": "오선 밖의 음은 짧은 덧줄로, 두 음자리표가 만나는 가운데 도",
+  "steps": [
+    {
+      "kind": "explain",
+      "title": "덧줄",
+      "body": [
+        "오선보다 높거나 낮은 음은 음표에 짧은 줄(덧줄)을 그어 적습니다.",
+        "덧줄도 줄과 칸을 번갈아 셉니다."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "treble",
+        "notes": [
+          {
+            "step": "A",
+            "octave": 5,
+            "label": "라"
+          },
+          {
+            "step": "C",
+            "octave": 6,
+            "label": "도"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "explain",
+      "title": "가운데 도 (C4)",
+      "body": [
+        "높은음자리표 아래 첫째 덧줄의 음과 낮은음자리표 위 첫째 덧줄의 음은 같은 건반, 가운데 도(C4)입니다.",
+        "피아노 한가운데 근처의 도이며, 두 손의 기준점이 됩니다."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "treble",
+        "notes": [
+          {
+            "step": "C",
+            "octave": 4,
+            "label": "도"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "explain",
+      "body": [
+        "같은 가운데 도를 낮은음자리표로 적으면 위 첫째 덧줄에 옵니다."
+      ],
+      "visual": {
+        "kind": "staff",
+        "clef": "bass",
+        "notes": [
+          {
+            "step": "C",
+            "octave": 4,
+            "label": "도"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "가운데 도를 눌러 보세요",
+      "range": [
+        48,
+        72
+      ],
+      "expect": {
+        "mode": "any",
+        "notes": [
+          60
+        ]
+      },
+      "hint": "건반 가운데 근처, 검은 건반 2개 묶음 바로 왼쪽의 흰 건반입니다."
+    },
+    {
+      "kind": "quiz",
+      "questions": [
+        {
+          "type": "T01",
+          "clef": "treble",
+          "step": "C",
+          "octave": 4
+        },
+        {
+          "type": "T01",
+          "clef": "bass",
+          "step": "C",
+          "octave": 4
+        },
+        {
+          "type": "T01",
+          "clef": "treble",
+          "step": "A",
+          "octave": 5
+        },
+        {
+          "type": "T01",
+          "clef": "bass",
+          "step": "E",
+          "octave": 2
+        }
+      ]
+    }
+  ]
+}

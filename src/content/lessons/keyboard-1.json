@@ -1,0 +1,53 @@
+{
+  "id": "keyboard-1",
+  "course": "keyboard",
+  "order": 1,
+  "version": 1,
+  "title": "흰 건반과 검은 건반",
+  "summary": "검은 건반 2개·3개 묶음으로 위치 찾기",
+  "steps": [
+    {
+      "kind": "explain",
+      "title": "검은 건반 묶음",
+      "body": [
+        "검은 건반은 2개 묶음과 3개 묶음이 번갈아 반복됩니다.",
+        "2개 묶음 바로 왼쪽 흰 건반이 '도'입니다."
+      ],
+      "visual": {
+        "kind": "keyboard",
+        "lo": 48,
+        "hi": 72,
+        "highlight": [
+          {
+            "midi": 48,
+            "label": "도"
+          },
+          {
+            "midi": 60,
+            "label": "도"
+          },
+          {
+            "midi": 72,
+            "label": "도"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "try",
+      "prompt": "아무 '도'나 하나 눌러 보세요",
+      "range": [
+        48,
+        72
+      ],
+      "expect": {
+        "mode": "any",
+        "notes": [
+          48,
+          60,
+          72
+        ]
+      }
+    }
+  ]
+}

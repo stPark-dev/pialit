@@ -8,6 +8,16 @@
     <title>PIALIT</title>
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
+    <script>
+      /* 저장된 테마를 그리기 전에 적용 (깜빡임 방지) */
+      try {
+        var t = localStorage.getItem('pialit-theme');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.classList.add(t);
+          document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.content = t === 'dark' ? '#0D1015' : '#F7F5F0'; });
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -15,8 +15,13 @@ export function readPalette(): Palette {
   };
 }
 
+/** 시스템 테마 변경 또는 앱 안 테마 선택 변경 시 */
 export function onThemeChange(cb: () => void): () => void {
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
   mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
+  window.addEventListener('pialit-theme', cb);
+  return () => {
+    mq.removeEventListener('change', cb);
+    window.removeEventListener('pialit-theme', cb);
+  };
 }
