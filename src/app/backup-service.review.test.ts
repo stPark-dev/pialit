@@ -77,3 +77,16 @@ describe('리뷰 치명적-2: 읽을 때 손상 기록 걸러내기', () => {
     expect(Object.keys(await learning.getStates())).toEqual(['T01:treble:E4']);
   });
 });
+
+describe('리뷰 3차-1 낮음: 연습 기록 필드가 없는 예전 백업', () => {
+  it('복원해도 기존 연습 기록은 유지', async () => {
+    const dst = await filled('A');
+    await dst.learning.addPracticeLog({
+      songId: 's', startedAt: 1, endedAt: 2, activeSec: 9, mode: 'follow', hands: { L: true, R: true }, tempoScale: 1, loop: null, stats: null, waitWrong: 0, measures: [],
+    });
+    const src = await filled('B');
+    const old = mutate(await src.svc.exportJson(), (b) => delete b.learning.practice);
+    await dst.svc.importJson(old);
+    expect(await dst.learning.listPracticeLogs()).toHaveLength(1);
+  });
+});

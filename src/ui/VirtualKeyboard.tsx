@@ -21,22 +21,28 @@ export function VirtualKeyboard({ layout, snap }: { layout: KeyboardLayout; snap
       raf = requestAnimationFrame(loop);
       const s = snapRef.current;
       const active = new Map<number, { hand: string; finger?: number }>();
-      if (s.song && s.status === 'playing') {
+      if (s.song && (s.status === 'playing' || s.status === 'waiting')) {
         for (const n of s.song.index.sounding(session.displaySeconds())) {
           if (s.hands[n.hand]) active.set(n.midi, { hand: n.hand, finger: s.showFingering ? s.fingering?.fingers[n.id] : undefined });
         }
       }
       const held = session.input.held();
+      const waiting = s.mode === 'wait' ? s.practice.waitingFor : null;
+      const wrong = s.mode !== 'listen' ? s.practice.lastWrong : null;
       for (const [midi, el] of keyEls.current) {
         const a = active.get(midi);
-        const state = `${a?.hand ?? ''}|${a?.finger ?? ''}|${held.has(midi) ? 1 : ''}`;
+        const w = waiting?.has(midi) ? '1' : '';
+        const x = wrong === midi ? '1' : '';
+        const state = `${a?.hand ?? ''}|${a?.finger ?? ''}|${held.has(midi) ? 1 : ''}|${w}|${x}`;
         if (shown.get(midi) === state) continue;
         shown.set(midi, state);
         el.dataset.play = a ? a.hand : '';
         el.dataset.held = held.has(midi) ? '1' : '';
+        el.dataset.wait = w;
+        el.dataset.wrong = x;
         const badge = el.firstElementChild as HTMLElement | null;
-        // 손 구분은 색 + 글자 (L/R) 이중 표시
-        if (badge) badge.textContent = a ? `${a.hand}${a.finger ? ` ${a.finger}` : ''}` : '';
+        // 손 구분은 색 + 글자 (L/R), 대기 음은 ●, 틀린 음은 ✕ — 색만으로 전달하지 않는다
+        if (badge) badge.textContent = x ? '✕' : w ? '●' : a ? `${a.hand}${a.finger ? ` ${a.finger}` : ''}` : '';
       }
     };
     raf = requestAnimationFrame(loop);
@@ -81,7 +87,11 @@ export function VirtualKeyboard({ layout, snap }: { layout: KeyboardLayout; snap
 
   const press = (midi: number) => (e: React.PointerEvent) => {
     e.preventDefault();
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      /* 이미 사라진 포인터 등 — 고정에 실패해도 입력은 처리 */
+    }
     void session.ensureAudio();
     session.input.emit({ type: 'noteon', pitch: midi, velocity: 0.75, time: performance.now(), source: 'virtual' });
   };
@@ -108,14 +118,14 @@ export function VirtualKeyboard({ layout, snap }: { layout: KeyboardLayout; snap
           onLostPointerCapture={release(k.midi)}
           className={
             k.black
-              ? 'absolute top-0 z-10 h-[62%] rounded-b-[4px] bg-key-black data-[held=1]:bg-key-held data-[play=L]:bg-key-lh data-[play=R]:bg-key-rh group'
-              : 'absolute top-0 h-full rounded-b-[6px] border border-line bg-key-white data-[held=1]:bg-key-held data-[play=L]:bg-key-lh data-[play=R]:bg-key-rh group'
+              ? 'absolute top-0 z-10 h-[62%] rounded-b-[4px] bg-key-black data-[held=1]:bg-key-held data-[play=L]:bg-key-lh data-[play=R]:bg-key-rh data-[wait=1]:bg-key-held data-[wrong=1]:bg-err group'
+              : 'absolute top-0 h-full rounded-b-[6px] border border-line bg-key-white data-[held=1]:bg-key-held data-[play=L]:bg-key-lh data-[play=R]:bg-key-rh data-[wait=1]:bg-key-held data-[wrong=1]:bg-err group'
           }
           style={{ left: `${(k.x / total) * 100}%`, width: `${(k.width / total) * 100}%` }}
         >
-          <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-caption font-semibold text-on-key-rh group-data-[play=L]:text-on-key-lh" />
+          <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-caption font-semibold text-on-key-rh group-data-[play=L]:text-on-key-lh group-data-[wait=1]:text-on-key-held group-data-[wrong=1]:text-on-accent" />
           {!k.black && k.midi % 12 === 0 && (
-            <span className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-caption text-key-label group-data-[play=L]:opacity-0 group-data-[play=R]:opacity-0 group-data-[held=1]:opacity-0">C{k.midi / 12 - 1}</span>
+            <span className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-caption text-key-label group-data-[play=L]:opacity-0 group-data-[play=R]:opacity-0 group-data-[held=1]:opacity-0 group-data-[wait=1]:opacity-0 group-data-[wrong=1]:opacity-0">C{k.midi / 12 - 1}</span>
           )}
         </div>
       ))}

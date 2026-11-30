@@ -20,6 +20,8 @@ export class PianoAudio implements AudioSink {
   state: PianoLoadState = 'idle';
   /** E2E·디버그용 누적 예약 수 */
   scheduledCount = 0;
+  scheduledClicks = 0;
+  private clicks: { when: number; node: OscillatorNode }[] = [];
 
   constructor() {
     this.ctx = new AudioContext({ latencyHint: 'interactive' });
@@ -64,6 +66,7 @@ export class PianoAudio implements AudioSink {
   }
 
   schedule(n: ScheduledNote): void {
+    if (n.kind === 'click') return this.scheduleClick(n.when, !!n.accent);
     this.scheduledCount++;
     if (!this.piano) return;
     const stopId = `s${this.seq++}`;
@@ -73,7 +76,31 @@ export class PianoAudio implements AudioSink {
     if (this.scheduled.length > 512) this.scheduled = this.scheduled.filter((s) => s.end > t);
   }
 
+  /** 메트로놈: 짧은 발진음, 마디 첫 박은 높은 음 */
+  private scheduleClick(when: number, accent: boolean): void {
+    this.scheduledClicks++;
+    if (typeof this.ctx.createOscillator !== 'function') return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.frequency.value = accent ? 1600 : 1100;
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(accent ? 0.5 : 0.3, when + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.04);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start(when);
+    osc.stop(when + 0.05);
+    this.clicks.push({ when, node: osc });
+    const t = this.ctx.currentTime;
+    if (this.clicks.length > 64) this.clicks = this.clicks.filter((c) => c.when > t - 1);
+  }
+
+  private cancelClicks(time: number): void {
+    for (const c of this.clicks) if (c.when >= time) c.node.disconnect();
+    this.clicks = this.clicks.filter((c) => c.when < time);
+  }
+
   cancelAfter(time: number): void {
+    this.cancelClicks(time);
     const [cancel, keep] = [this.scheduled.filter((s) => s.when >= time), this.scheduled.filter((s) => s.when < time)];
     for (const s of cancel) this.piano?.stop({ stopId: s.stopId });
     this.scheduled = keep;
@@ -81,6 +108,7 @@ export class PianoAudio implements AudioSink {
 
   /** 재생으로 예약된 음(이미 울리는 음 포함)을 모두 멈춤. 사용자 건반 음은 유지 */
   stopPlayback(): void {
+    this.cancelClicks(0);
     for (const s of this.scheduled) this.piano?.stop({ stopId: s.stopId });
     this.scheduled = [];
   }

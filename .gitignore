@@ -7,3 +7,4 @@ playwright-report
 spikes/output
 *.zip
 .env*
+.cache

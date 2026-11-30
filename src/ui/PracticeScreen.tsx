@@ -6,6 +6,9 @@ import { PianoRollCanvas } from './PianoRollCanvas';
 import { VirtualKeyboard } from './VirtualKeyboard';
 import { TransportBar } from './TransportBar';
 import { StatusLine } from './StatusLine';
+import { PracticeBar, PracticeStatus } from './PracticeBar';
+import { keyName } from './QuizKeyboard';
+import { useQuizSnapshot } from './quiz-context';
 import type { PracticeView } from '../app/practice-session';
 
 // OSMD는 크기가 커서 악보 보기를 처음 열 때만 불러온다
@@ -20,6 +23,7 @@ const VIEWS: { id: PracticeView; label: string; needsScore: boolean }[] = [
 export function PracticeScreen({ onBack }: { onBack: () => void }) {
   const session = useSession();
   const snap = useSnapshot();
+  const naming = useQuizSnapshot().settings.naming;
   const [lo, hi] = keyboardRange(snap.song);
   const layout = useMemo(() => keyboardLayout(lo, hi, 1000), [lo, hi]);
   const hasScore = !!snap.notation;
@@ -54,6 +58,7 @@ export function PracticeScreen({ onBack }: { onBack: () => void }) {
       </header>
       {snap.error && <div className="px-4 py-2 text-label text-err" role="alert">✕ {snap.error}</div>}
       <StatusLine />
+      <PracticeStatus snap={snap} naming={(m) => keyName(m, naming)} />
       <main className="flex min-h-0 flex-1 flex-col">
         {showSheet && (
           <div className={showRoll ? 'h-[45%] min-h-40 border-b border-line' : 'min-h-0 flex-1'}>
@@ -71,6 +76,7 @@ export function PracticeScreen({ onBack }: { onBack: () => void }) {
       <div className="h-[18vh] max-h-44 min-h-24 border-t border-line bg-surface-2">
         <VirtualKeyboard layout={layout} snap={snap} />
       </div>
+      <PracticeBar snap={snap} />
       <TransportBar snap={snap} />
     </div>
   );

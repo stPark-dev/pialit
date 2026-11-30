@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 type Dbg = { scheduled: number; position: number; status: string; audio: string };
 const debug = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__session.debug() as Dbg);

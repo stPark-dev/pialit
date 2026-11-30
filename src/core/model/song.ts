@@ -7,6 +7,7 @@ import type { PlaybackEvent, Hand } from '../playback/transport';
 import type { PerformanceData } from './performance';
 import type { NotationScore } from './notation';
 import { NoteTimeIndex } from './time-index';
+import { measuresFromTimeSignatures, type SongMeasure } from './measures';
 
 export interface SongNote extends PlaybackEvent {
   readonly onSec: number;
@@ -30,6 +31,8 @@ export interface Song {
   readonly handMethod: HandAssignment['method'];
   /** 시간 구간 질의용 인덱스 (매 프레임 전체 음 순회 방지) */
   readonly index: NoteTimeIndex<SongNote>;
+  /** 마디 격자 (MIDI는 박자표로 생성, 악보는 악보 마디) */
+  readonly measures: readonly SongMeasure[];
 }
 
 export function assignHandsProvisional(perf: PerformanceData): HandAssignment {
@@ -63,7 +66,9 @@ export function buildSong(perf: PerformanceData, hands: HandAssignment): Song {
       offSec: tempoMap.secondsAt(beat + durationBeats),
     };
   });
-  return finishSong(notes, tempoMap, hands.method);
+  const end = notes.reduce((m, n) => Math.max(m, n.beat + n.durationBeats), 0);
+  const measures = measuresFromTimeSignatures(perf.timeSignatures.map((t) => ({ beat: t.tick / perf.ppq, num: t.num, den: t.den })), end);
+  return finishSong(notes, tempoMap, hands.method, measures);
 }
 
 const DEFAULT_SCORE_VELOCITY = 0.7;
@@ -100,10 +105,11 @@ export function buildSongFromNotation(score: NotationScore): Song {
     offSec: tempoMap.secondsAt(x.end),
     memberIds: x.members,
   }));
-  return finishSong(notes, tempoMap, 'staves');
+  const measures = score.measures.map((m) => ({ index: m.index, number: m.number, startBeat: m.startBeat, lengthBeats: m.lengthBeats, timeSig: m.timeSig }));
+  return finishSong(notes, tempoMap, 'staves', measures.length ? measures : measuresFromTimeSignatures([], 0));
 }
 
-function finishSong(notes: SongNote[], tempoMap: TempoMap, method: HandAssignment['method']): Song {
+function finishSong(notes: SongNote[], tempoMap: TempoMap, method: HandAssignment['method'], measures: readonly SongMeasure[]): Song {
   const pitches = notes.map((n) => n.midi);
   return {
     notes,
@@ -113,5 +119,6 @@ function finishSong(notes: SongNote[], tempoMap: TempoMap, method: HandAssignmen
     durationBeats: notes.reduce((m, n) => Math.max(m, n.beat + n.durationBeats), 0),
     handMethod: method,
     index: new NoteTimeIndex(notes),
+    measures,
   };
 }

@@ -90,7 +90,8 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
         const rw = Math.max(2, r.w * sx - 2);
         const rh = Math.max(3, r.h - 1);
         const right = r.note.hand === 'R';
-        const dim = !s.hands[r.note.hand];
+        // 흐림 = 소리가 나지 않는 손 (감상 모드에서만 — 연습 모드의 다른 손은 반주로 소리가 남)
+        const dim = s.mode === 'listen' && !s.hands[r.note.hand];
         ctx.globalAlpha = dim ? 0.3 : 1;
         ctx.fillStyle = right ? palette.rh : lhFill;
         ctx.beginPath();

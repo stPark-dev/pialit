@@ -78,7 +78,7 @@ export function SheetView({ snap }: { snap: SessionSnapshot }) {
       const s = snapRef.current;
       if (!view || !s.song) return;
       view.setCursorBeat(session.displayBeats());
-      const ids = s.status === 'playing' ? s.song.index.sounding(session.displaySeconds()).filter((n) => s.hands[n.hand]).flatMap((n) => n.memberIds ?? [n.id]) : [];
+      const ids = s.status === 'playing' || s.status === 'waiting' ? s.song.index.sounding(session.displaySeconds()).filter((n) => s.hands[n.hand]).flatMap((n) => n.memberIds ?? [n.id]) : [];
       view.highlight(ids);
     };
     raf = requestAnimationFrame(loop);

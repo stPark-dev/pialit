@@ -42,7 +42,7 @@ function createServices() {
   const { lessons, errors } = loadLessons();
   if (errors.length) console.error('레슨 데이터 오류', errors);
   return {
-    session: new PracticeSession(library),
+    session: new PracticeSession(library, learning),
     quiz: new QuizService(learning),
     lessons: new LessonService(learning, lessons),
     backup: new BackupService(library, learning),
@@ -71,6 +71,17 @@ export function App() {
       window.removeEventListener('hashchange', onNav);
     };
   }, []);
+
+  // 앱이 백그라운드로 가면(안드로이드 앱 전환·화면 끄기) 연습을 멈추고 기록 저장
+  useEffect(() => {
+    const onVis = () => document.visibilityState === 'hidden' && void session.onBackground();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', onVis);
+    };
+  }, [session]);
 
   // 기기 저장 공간이 부족해도 악보함·학습 기록(유일한 사본)이 지워지지 않도록 영속 저장 요청
   useEffect(() => {

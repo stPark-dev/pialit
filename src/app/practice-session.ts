@@ -14,6 +14,10 @@ import { Transport, type Hand, type TransportStatus } from '../core/playback/tra
 import { InputHub } from '../core/input/input-hub';
 import type { SongFingering } from '../core/fingering/song-fingering';
 import { computeFingering, type FingeringJob } from './fingering-client';
+import { PracticeCoach, type CoachView, type PracticeMode } from './practice-coach';
+import { metronomeClicks } from '../core/practice/metronome';
+import { measureAt } from '../core/model/measures';
+import type { LearningRepository } from '../core/learning/learning';
 
 export type PracticeView = 'roll' | 'sheet' | 'split';
 
@@ -33,11 +37,18 @@ export interface SessionSnapshot {
   readonly audioState: PianoAudio['state'];
   readonly warnings: readonly string[];
   readonly error: string | null;
+  readonly mode: PracticeMode;
+  readonly metronome: boolean;
+  readonly loop: { readonly startBeat: number; readonly endBeat: number } | null;
+  /** 연습 모드에서 다른 손을 반주로 들려줄지 (PRC-53) */
+  readonly accompaniment: boolean;
+  readonly practice: CoachView;
 }
 
 const INITIAL: SessionSnapshot = {
   title: null, format: null, notation: null, librarySongId: null, view: 'roll', song: null, fingering: null, fingeringState: 'idle', status: 'stopped', tempoScale: 1,
   hands: { L: true, R: true }, showFingering: true, audioState: 'idle', warnings: [], error: null,
+  mode: 'listen', metronome: false, loop: null, accompaniment: true, practice: { stats: null, waitingFor: new Set(), lastWrong: null },
 };
 
 export class PracticeSession {
@@ -51,13 +62,50 @@ export class PracticeSession {
   private openGen = 0;
   private fingeringJob: FingeringJob | null = null;
   private toggling: Promise<void> | null = null;
+  private readonly coach: PracticeCoach;
+  private loopA: number | null = null;
+  private wrongTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(readonly library: LibraryRepository = new IdbLibrary()) {
+  constructor(readonly library: LibraryRepository = new IdbLibrary(), learning: Pick<LearningRepository, 'addPracticeLog'> | null = null) {
+    this.coach = new PracticeCoach(learning);
     this.input.subscribe((e) => {
       const key = `${e.source}:${e.pitch}`;
-      if (e.type === 'noteon') this.audio.noteOn(key, e.pitch, e.velocity);
-      else this.audio.noteOff(key);
+      if (e.type !== 'noteon') return this.audio.noteOff(key);
+      this.audio.noteOn(key, e.pitch, e.velocity);
+      const t = this.transport;
+      const active = !!t && (t.status === 'playing' || t.status === 'waiting');
+      const r = this.coach.input(e.pitch, this.displaySeconds(), active, this.audio.now());
+      if (r.barrier !== undefined) t?.setBarrier(r.barrier);
+      this.syncCoach();
+      // 틀림 ✕ 표시는 잠깐만
+      if (this.coach.current.lastWrong !== null) {
+        if (this.wrongTimer) clearTimeout(this.wrongTimer);
+        this.wrongTimer = setTimeout(() => (this.coach.clearWrong(), this.syncCoach()), 900);
+      }
     });
+  }
+
+  private syncCoach() {
+    const status = this.transport?.status ?? 'stopped';
+    if (this.coach.current !== this.snap.practice || status !== this.snap.status) this.set({ practice: this.coach.current, status });
+  }
+
+  /** 모드·손·곡이 바뀌면 코치를 다시 준비하고 Transport 소리 손·장벽을 맞춘다 */
+  private reconfigure() {
+    const t = this.transport;
+    this.coach.setAccompaniment(this.snap.accompaniment);
+    const barrier = this.coach.configure(this.snap.song, this.snap.mode, this.snap.hands, this.positionBeats(), this.snap.loop);
+    // 장벽을 먼저 정해야 장벽 박의 반주가 사용자가 치기 전에 예약되지 않는다
+    t?.setBarrier(this.snap.mode === 'wait' ? barrier : null);
+    t?.setActiveHands(this.coach.soundHands());
+    this.syncCoach();
+  }
+
+  /** 지금까지의 연습을 기록하고, 재생 중이면 새 기록을 이어서 시작 */
+  private rollLog() {
+    void this.coach.save({ songId: this.snap.librarySongId, tempoScale: this.snap.tempoScale, loop: this.snap.loop }, this.audio.now());
+    const st = this.transport?.status;
+    if (st === 'playing' || st === 'waiting') this.coach.playStarted(this.audio.now());
   }
 
   subscribe = (cb: () => void) => {
@@ -169,12 +217,15 @@ export class PracticeSession {
     this.fingeringJob?.cancel();
     this.transport = new Transport(song.notes, song.tempoMap, this.audio);
     this.transport.setTempoScale(this.snap.tempoScale);
-    this.transport.setActiveHands(this.snap.hands);
+    this.transport.setClicks(metronomeClicks(song.measures));
+    this.transport.setMetronome(this.snap.metronome);
+    this.loopA = null;
     this.set({
       title, format, notation, librarySongId, song, warnings,
       view: notation ? 'split' : 'roll',
-      fingering: null, fingeringState: 'computing', error: null, status: 'stopped',
+      fingering: null, fingeringState: 'computing', error: null, status: 'stopped', loop: null,
     });
+    this.reconfigure();
 
     const scoreFingers: Record<string, Finger> = {};
     for (const n of notation?.score.notes ?? []) if (n.sourceFingering) scoreFingers[n.id] = n.sourceFingering;
@@ -203,7 +254,10 @@ export class PracticeSession {
     this.fingeringJob?.cancel();
     this.openGen++;
     this.transport = null;
-    this.set({ ...INITIAL, audioState: this.snap.audioState, tempoScale: this.snap.tempoScale, hands: this.snap.hands, showFingering: this.snap.showFingering });
+    this.set({
+      ...INITIAL, audioState: this.snap.audioState, tempoScale: this.snap.tempoScale, hands: this.snap.hands, showFingering: this.snap.showFingering,
+      mode: this.snap.mode, metronome: this.snap.metronome,
+    });
   }
 
   /** 진행 중인 토글이 있으면 그것을 기다린다 (로딩 중 연타 대응, 리뷰 MED-1) */
@@ -215,40 +269,140 @@ export class PracticeSession {
   private async doToggle(): Promise<void> {
     const t = this.transport;
     if (!t) return;
-    if (t.status === 'playing') {
+    if (t.status === 'playing' || t.status === 'waiting') {
       t.pause();
       this.audio.stopPlayback();
       this.stopTicker();
+      this.coach.playStopped(this.audio.now());
     } else {
       await this.ensureAudio();
       if (this.audio.state !== 'ready' || t !== this.transport) return;
       t.play();
+      this.coach.playStarted(this.audio.now());
       this.startTicker();
     }
     this.set({ status: t.status });
   }
 
+  /** 정지: 처음으로 돌아가고, 지금까지의 연습을 기록 */
   stop(): void {
+    void this.coach.save({ songId: this.snap.librarySongId, tempoScale: this.snap.tempoScale, loop: this.snap.loop }, this.audio.now());
     this.transport?.pause();
-    this.transport?.seek(0);
+    this.transport?.seek(this.snap.loop?.startBeat ?? 0);
     this.audio.stopPlayback();
     this.stopTicker();
-    this.set({ status: 'stopped' });
+    const barrier = this.coach.seek(this.positionBeats());
+    if (this.snap.mode === 'wait') this.transport?.setBarrier(barrier);
+    this.set({ status: this.transport?.status === 'waiting' ? 'paused' : 'stopped', practice: this.coach.current });
+  }
+
+  /** 테스트용: 연습 기록 저장이 끝날 때까지 */
+  flushLogs(): Promise<void> {
+    return this.coach.flush();
   }
 
   seekBeat(beat: number): void {
+    const t = this.transport;
+    if (!t) return;
     this.audio.stopPlayback();
-    this.transport?.seek(beat);
+    // 새 위치 기준 장벽을 먼저 정한 뒤 이동 (지난 장벽으로 되돌아가거나 반주가 먼저 울리지 않게)
+    const barrier = this.coach.seek(t.resolveSeek(beat));
+    if (this.snap.mode === 'wait') t.setBarrier(barrier);
+    t.seek(beat);
+    this.syncCoach();
+  }
+
+  /** 마디 단위 이동: +1 다음 마디, -1 이전 마디(마디 중간이면 그 마디 처음) */
+  seekMeasure(delta: number): void {
+    const ms = this.snap.song?.measures;
+    if (!ms?.length) return;
+    const pos = this.positionBeats();
+    let idx = measureAt(ms, pos);
+    if (delta < 0 && pos > ms[idx]!.startBeat + 0.5) idx += delta + 1;
+    else idx += delta;
+    this.seekToMeasure(Math.max(0, Math.min(ms.length - 1, idx)));
+  }
+
+  seekToMeasure(index: number): void {
+    const m = this.snap.song?.measures[index];
+    if (m) this.seekBeat(m.startBeat);
+  }
+
+  /** 구간 반복 A 지점: 지금 마디 처음 */
+  setLoopA(): void {
+    const ms = this.snap.song?.measures;
+    if (!ms?.length) return;
+    this.loopA = measureAt(ms, this.positionBeats());
+    if (this.snap.loop) this.applyLoop(this.loopA, measureAt(ms, this.snap.loop.endBeat - 1e-6));
+  }
+
+  /** 구간 반복 B 지점: 지금 마디 끝 (A보다 앞이면 두 마디를 감싸는 구간) */
+  setLoopB(): void {
+    const ms = this.snap.song?.measures;
+    if (!ms?.length) return;
+    const b = measureAt(ms, this.positionBeats());
+    this.applyLoop(this.loopA ?? b, b);
+  }
+
+  private applyLoop(a: number, b: number): void {
+    const ms = this.snap.song!.measures;
+    const lo = ms[Math.min(a, b)]!;
+    const hi = ms[Math.max(a, b)]!;
+    const loop = { startBeat: lo.startBeat, endBeat: hi.startBeat + hi.lengthBeats };
+    this.transport?.setLoop(loop);
+    this.set({ loop });
+    this.reconfigure();
+  }
+
+  clearLoop(): void {
+    this.loopA = null;
+    this.transport?.setLoop(null);
+    this.set({ loop: null });
+    this.reconfigure();
+  }
+
+  setAccompaniment(on: boolean): void {
+    this.set({ accompaniment: on });
+    this.reconfigure();
+  }
+
+  /** 앱이 백그라운드로 가면 일시정지하고 연습을 기록 (안드로이드에서 앱이 종료될 수 있음) */
+  async onBackground(): Promise<void> {
+    const st = this.transport?.status;
+    if (st === 'playing' || st === 'waiting') await this.togglePlay();
+    void this.coach.save({ songId: this.snap.librarySongId, tempoScale: this.snap.tempoScale, loop: this.snap.loop }, this.audio.now());
+  }
+
+  setMetronome(on: boolean): void {
+    this.transport?.setMetronome(on);
+    this.set({ metronome: on });
+  }
+
+  setMode(mode: PracticeMode): void {
+    if (mode === this.snap.mode) return;
+    this.rollLog();
+    this.set({ mode });
+    this.reconfigure();
+  }
+
+  /** 테스트·화면 동기화용: 박 → 오디오 시각 */
+  audioTimeAtBeat(beat: number): number {
+    return this.transport?.audioTimeAt(beat) ?? 0;
   }
 
   setTempoScale(scale: number): void {
     this.transport?.setTempoScale(scale);
+    this.coach.setTempoScale(scale);
     this.set({ tempoScale: scale });
   }
 
+  /** 감상: 소리 낼 손 / 따라 치기·대기: 내가 칠 손 (나머지 손은 반주) */
   setHands(hands: Record<Hand, boolean>): void {
-    this.transport?.setActiveHands(hands);
+    if (!hands.L && !hands.R) return; // 두 손을 모두 끌 수는 없음
+    if (hands.L === this.snap.hands.L && hands.R === this.snap.hands.R) return;
+    this.rollLog();
     this.set({ hands });
+    this.reconfigure();
   }
 
   toggleFingering(): void {
@@ -278,10 +432,16 @@ export class PracticeSession {
     if (this.ticker) return;
     this.ticker = new Worker(new URL('../workers/ticker.worker.ts', import.meta.url), { type: 'module' });
     this.ticker.onmessage = () => {
-      this.transport?.tick();
-      if (this.transport && this.transport.status !== this.snap.status) {
-        this.set({ status: this.transport.status });
-        if (this.transport.status !== 'playing') this.stopTicker();
+      const t = this.transport;
+      if (!t) return;
+      t.tick();
+      const r = this.coach.tick(t.positionBeats(), this.displaySeconds(), this.audio.now(), t.status);
+      if (r.barrier !== undefined) t.setBarrier(r.barrier);
+      this.syncCoach();
+      // 대기(waiting) 중에는 타이머를 유지해야 장벽이 풀린 뒤 재생이 이어진다
+      if (t.status === 'stopped' || t.status === 'paused') {
+        this.coach.playStopped(this.audio.now());
+        this.stopTicker();
       }
     };
     this.ticker.postMessage({ cmd: 'start', intervalMs: 25 });

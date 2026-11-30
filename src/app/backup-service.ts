@@ -19,18 +19,19 @@ export class BackupService {
         return { song, sourceBase64: toBase64(bytes) };
       }),
     );
-    const [settings, states, events, lessons] = await Promise.all([
+    const [settings, states, events, lessons, practice] = await Promise.all([
       this.learning.getSettings(),
       this.learning.getStates(),
       this.learning.listEvents(),
       this.learning.getLessonProgress(),
+      this.learning.listPracticeLogs(),
     ]);
     const backup: BackupV1 = {
       app: 'pialit',
       version: 1,
       createdAt: this.now(),
       library,
-      learning: { settings, items: Object.values(states), events, lessons: Object.values(lessons) },
+      learning: { settings, items: Object.values(states), events, lessons: Object.values(lessons), practice },
     };
     return JSON.stringify(backup);
   }
@@ -45,7 +46,7 @@ export class BackupService {
     const b = r.value;
     const settings = { ...(await this.learning.getSettings()), ...b.learning.settings };
     // 학습 기록을 먼저 바꾼다: 실패하면 악보함은 손대지 않는다
-    await this.learning.replaceAll({ settings, items: b.learning.items, events: b.learning.events, lessons: b.learning.lessons });
+    await this.learning.replaceAll({ settings, items: b.learning.items, events: b.learning.events, lessons: b.learning.lessons, practice: b.learning.practice });
     await this.library.replaceAll(b.library.map((e) => ({ song: e.song, bytes: fromBase64(e.sourceBase64) })));
   }
 

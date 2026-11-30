@@ -19,6 +19,9 @@ export interface PlaybackEvent {
 }
 
 export interface ScheduledNote {
+  /** 'click' = 메트로놈 (midi·hand는 의미 없음) */
+  readonly kind?: 'note' | 'click';
+  readonly accent?: boolean;
   readonly id: string;
   readonly midi: number;
   readonly velocity: number;
@@ -41,7 +44,8 @@ export interface TransportOptions {
   readonly startDelaySec: number;
 }
 
-export type TransportStatus = 'stopped' | 'playing' | 'paused';
+/** waiting = 장벽(대기 모드)에서 멈춤 */
+export type TransportStatus = 'stopped' | 'playing' | 'paused' | 'waiting';
 
 interface Anchor {
   readonly audio: number;
@@ -65,6 +69,10 @@ export class Transport {
   /** 재생 구간 앵커 (루프마다 추가). 위치 계산은 now 이전의 마지막 앵커 기준 */
   private anchors: Anchor[] = [];
   private scheduledUntil = 0;
+  private clicks: readonly { beat: number; accent: boolean }[] = [];
+  private metronome = false;
+  /** 이 박에 도달하면 멈춘다 (대기 모드). 이 박 이후 음은 예약하지 않는다 */
+  private barrier: number | null = null;
 
   constructor(
     events: readonly PlaybackEvent[],
@@ -89,6 +97,10 @@ export class Transport {
   }
 
   pause(): void {
+    if (this.state === 'waiting') {
+      this.state = 'paused';
+      return;
+    }
     if (this.state !== 'playing') return;
     this.restBeat = this.positionBeats();
     this.sink.cancelAfter(this.sink.now());
@@ -97,6 +109,8 @@ export class Transport {
 
   seek(beat: number): void {
     const b = this.clampToLoop(Math.min(Math.max(0, beat), this.endBeat));
+    // 대기 중 시크: 새 위치에서 이어 재생 (새 위치가 장벽이면 tick에서 다시 대기)
+    if (this.state === 'waiting') this.state = 'playing';
     if (this.state !== 'playing') {
       this.restBeat = b;
       return;
@@ -124,13 +138,43 @@ export class Transport {
     this.restart(() => (this.hands = { ...hands }));
   }
 
+  setClicks(clicks: readonly { beat: number; accent: boolean }[]): void {
+    this.restart(() => (this.clicks = [...clicks].sort((a, b) => a.beat - b.beat)));
+  }
+
+  setMetronome(on: boolean): void {
+    if (on === this.metronome) return;
+    this.restart(() => (this.metronome = on));
+  }
+
+  /** 대기 모드 장벽. 멈춰 있는 상태에서 더 뒤로 옮기거나 없애면 그 자리에서 바로 이어 재생 */
+  setBarrier(beat: number | null): void {
+    // 재생 중 새 장벽 뒤의 음이 이미 예약돼 있으면 취소하고 다시 예약 (사용자가 치기 전에 반주가 먼저 울리지 않게)
+    if (this.state === 'playing' && beat !== null && this.scheduledUntil > beat + 1e-9 && beat >= this.positionBeats() - 1e-9) {
+      this.restart(() => (this.barrier = beat));
+      return;
+    }
+    this.barrier = beat;
+    if (this.state === 'waiting' && (beat === null || beat > this.restBeat + 1e-9)) {
+      this.state = 'playing';
+      this.reanchor(this.restBeat, 0);
+      this.tick();
+    }
+  }
+
   /** 재생 위치(박). at: 오디오 시각(기본 현재) — 화면은 출력 지연만큼 이전 시각을 넘겨 소리와 맞춘다 */
   positionBeats(at?: number): number {
     if (this.state !== 'playing') return this.restBeat;
     const now = at ?? this.sink.now();
     const a = this.currentAnchor(now);
     if (now <= a.audio) return a.beat;
-    return this.tempo.beatAt(this.tempo.secondsAt(a.beat) + (now - a.audio) * this.scale);
+    const pos = this.tempo.beatAt(this.tempo.secondsAt(a.beat) + (now - a.audio) * this.scale);
+    return this.barrier !== null && this.barrier >= a.beat ? Math.min(pos, this.barrier) : pos;
+  }
+
+  /** seek(beat)가 실제로 옮겨 갈 위치 (범위·구간 반복 반영) */
+  resolveSeek(beat: number): number {
+    return this.clampToLoop(Math.min(Math.max(0, beat), this.endBeat));
   }
 
   /** 박 → 오디오 시각 (가장 최근 앵커 기준) */
@@ -148,6 +192,12 @@ export class Transport {
       const a = this.anchors[this.anchors.length - 1]!;
       const horizonBeat = this.tempo.beatAt(this.tempo.secondsAt(a.beat) + (horizon - a.audio) * this.scale);
       const limit = this.loop ? this.loop.endBeat : this.endBeat;
+      const bar = this.barrier !== null && this.barrier >= a.beat - 1e-9 && this.barrier <= limit ? this.barrier : null;
+      if (bar !== null && horizonBeat >= bar) {
+        this.scheduleRange(this.scheduledUntil, bar, a);
+        this.scheduledUntil = Math.max(this.scheduledUntil, bar);
+        break;
+      }
       if (horizonBeat < limit) {
         this.scheduleRange(this.scheduledUntil, horizonBeat, a);
         // 시작 지연 중(horizon이 앵커보다 앞)에는 예약 지점을 뒤로 되돌리지 않는다
@@ -164,6 +214,13 @@ export class Transport {
     }
 
     this.pruneAnchors(now);
+    const anchorBeat = this.anchors[this.anchors.length - 1]!.beat;
+    // 현재 구간보다 앞선(지난) 장벽은 무시 — 앞으로 시크했을 때 되돌아가지 않게
+    if (this.barrier !== null && this.barrier >= anchorBeat - 1e-9 && this.positionBeats() >= this.barrier - 1e-9) {
+      this.restBeat = this.barrier;
+      this.state = 'waiting';
+      return;
+    }
     if (!this.loop && this.positionBeats() >= this.endBeat) {
       this.state = 'stopped';
       this.restBeat = 0;
@@ -217,6 +274,12 @@ export class Transport {
       const when = this.audioTimeFrom(a, e.beat);
       const duration = (this.tempo.secondsAt(e.beat + e.durationBeats) - this.tempo.secondsAt(e.beat)) / this.scale;
       this.sink.schedule({ id: e.id, midi: e.midi, velocity: e.velocity, hand: e.hand, when, duration });
+    }
+    if (!this.metronome) return;
+    for (const c of this.clicks) {
+      if (c.beat < from) continue;
+      if (c.beat >= to) break;
+      this.sink.schedule({ kind: 'click', accent: c.accent, id: `click-${c.beat}`, midi: 0, velocity: c.accent ? 1 : 0.6, hand: 'R', when: this.audioTimeFrom(a, c.beat), duration: 0.05 });
     }
   }
 

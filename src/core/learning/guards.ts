@@ -1,7 +1,7 @@
 /** 저장 데이터 형식 검사 — 백업 복원과 DB 읽기에서 손상 기록을 걸러낸다 */
 import type { ItemState } from '../quiz/scheduler';
 import type { LessonProgress } from '../lesson/types';
-import type { LearningSettings, QuizEvent } from './learning';
+import type { LearningSettings, PracticeLog, QuizEvent } from './learning';
 import type { LibrarySong } from '../library/library';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -60,4 +60,18 @@ export function validateSettings(s: LearningSettings): LearningSettings {
   if (typeof q.includeLedger !== 'boolean' || typeof s.autoAdvance !== 'boolean' || typeof s.onboarded !== 'boolean') throw new Error('설정 값의 형식이 올바르지 않습니다');
   if (s.level !== null && !['new', 'some', 'practicing'].includes(s.level)) throw new Error('알 수 없는 수준 값입니다');
   return s;
+}
+
+export function isPracticeLog(v: unknown): v is PracticeLog {
+  const hands = isObj(v) ? v.hands : null;
+  const loop = isObj(v) ? v.loop : undefined;
+  const stats = isObj(v) ? v.stats : undefined;
+  return (
+    isObj(v) && str(v.songId, 100) && fin(v.startedAt) && fin(v.endedAt) && fin(v.activeSec) && ['listen', 'follow', 'wait'].includes(v.mode as string) &&
+    isObj(hands) && typeof hands.L === 'boolean' && typeof hands.R === 'boolean' && fin(v.tempoScale) &&
+    (loop === null || (isObj(loop) && fin(loop.startBeat) && fin(loop.endBeat))) &&
+    (stats === null || (isObj(stats) && ['expected', 'hits', 'wrong', 'missed', 'meanAbsErrorMs', 'lateRatio', 'completion'].every((k) => fin(stats[k])))) &&
+    int(v.waitWrong) && Array.isArray(v.measures) && v.measures.length <= 10_000 &&
+    v.measures.every((m) => isObj(m) && int(m.index) && int(m.expected) && int(m.hits))
+  );
 }

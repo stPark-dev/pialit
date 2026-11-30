@@ -1,10 +1,10 @@
 /** 로컬 백업 형식 (DATA-07): 악보함(원본 파일 base64 포함) + 학습 기록 + 설정 + 레슨 진행 */
 import type { LibrarySong } from '../library/library';
-import type { LearningSettings, QuizEvent } from '../learning/learning';
+import type { LearningSettings, PracticeLog, QuizEvent } from '../learning/learning';
 import type { ItemState } from '../quiz/scheduler';
 import type { LessonProgress } from '../lesson/types';
 import type { ParseResult } from '../model/performance';
-import { isItemState, isLessonProgress, isLibrarySong, isQuizEvent, validateSettings } from '../learning/guards';
+import { isItemState, isLessonProgress, isLibrarySong, isPracticeLog, isQuizEvent, validateSettings } from '../learning/guards';
 import { DEFAULT_LEARNING_SETTINGS } from '../learning/learning';
 
 export interface BackupV1 {
@@ -17,6 +17,8 @@ export interface BackupV1 {
     readonly items: readonly ItemState[];
     readonly events: readonly QuizEvent[];
     readonly lessons: readonly LessonProgress[];
+    /** 연습 기록 (나중에 추가된 항목 — 없는 백업도 허용) */
+    readonly practice?: readonly PracticeLog[];
   };
 }
 
@@ -71,5 +73,6 @@ export function parseBackup(text: string): ParseResult<BackupV1> {
   if (!(learning.items as unknown[]).every(isItemState)) return { ok: false, error: '백업의 학습 기록이 올바르지 않습니다' };
   if (!(learning.events as unknown[]).every(isQuizEvent)) return { ok: false, error: '백업의 응답 기록이 올바르지 않습니다' };
   if (!(learning.lessons as unknown[]).every(isLessonProgress)) return { ok: false, error: '백업의 레슨 진행이 올바르지 않습니다' };
+  if (learning.practice !== undefined && !(Array.isArray(learning.practice) && learning.practice.every(isPracticeLog))) return { ok: false, error: '백업의 연습 기록이 올바르지 않습니다' };
   return { ok: true, value: v as unknown as BackupV1, warnings: [] };
 }

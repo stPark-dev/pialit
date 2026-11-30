@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 test('레슨: 설명 → 직접 해보기(통과해야 다음) → 완료 → 다음 레슨, 새로고침 후 진행 유지 (E2E-07)', async ({ page }) => {
   const errors: string[] = [];

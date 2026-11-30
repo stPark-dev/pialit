@@ -51,7 +51,7 @@ export function TransportBar({ snap }: { snap: SessionSnapshot }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [session]);
 
-  const playing = snap.status === 'playing';
+  const playing = snap.status === 'playing' || snap.status === 'waiting';
   return (
     <div className="flex h-14 items-center gap-1 border-t border-line bg-surface-2 px-2 sm:gap-2 sm:px-4">
       <button className={btn} disabled={!song} onClick={() => void session.togglePlay()} aria-label={playing ? '일시정지' : '재생'} data-testid="play">
@@ -88,7 +88,7 @@ export function TransportBar({ snap }: { snap: SessionSnapshot }) {
           ))}
         </select>
       </label>
-      <div className="flex gap-1" role="group" aria-label="소리 낼 손 (재생)">
+      <div className="flex gap-1" role="group" aria-label={snap.mode === 'listen' ? '소리 낼 손' : '내가 칠 손 (나머지 손은 반주)'}>
         {(['L', 'R'] as const).map((h) => (
           <button
             key={h}
@@ -96,7 +96,7 @@ export function TransportBar({ snap }: { snap: SessionSnapshot }) {
             aria-pressed={snap.hands[h]}
             onClick={() => session.setHands({ ...snap.hands, [h]: !snap.hands[h] })}
           >
-            {h === 'L' ? '왼손' : '오른손'}
+            {snap.mode === 'listen' ? '' : '내가 '}{h === 'L' ? '왼손' : '오른손'}
           </button>
         ))}
       </div>

@@ -1,11 +1,11 @@
 /** IndexedDB 학습 기록 저장소: items(아이템 상태), events(응답 로그, append-only), settings */
 import type { ItemState } from '../../core/quiz/scheduler';
 import type { LessonProgress } from '../../core/lesson/types';
-import { isItemState, isLessonProgress, isQuizEvent, validateSettings as validate } from '../../core/learning/guards';
-import { DEFAULT_LEARNING_SETTINGS, type LearningRepository, type LearningSettings, type QuizEvent } from '../../core/learning/learning';
+import { isItemState, isLessonProgress, isPracticeLog, isQuizEvent, validateSettings as validate } from '../../core/learning/guards';
+import { DEFAULT_LEARNING_SETTINGS, type LearningRepository, type LearningSettings, type PracticeLog, type QuizEvent } from '../../core/learning/learning';
 
-/** v1: items, events, settings / v2: lessons(레슨 진행) 추가 */
-const VERSION = 2;
+/** v1: items, events, settings / v2: lessons(레슨 진행) / v3: practice(연습 기록) */
+const VERSION = 3;
 function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((res, rej) => {
     r.onsuccess = () => res(r.result);
@@ -30,6 +30,7 @@ export class IdbLearning implements LearningRepository {
           db.createObjectStore('settings');
         }
         if (ev.oldVersion < 2) db.createObjectStore('lessons', { keyPath: 'lessonId' });
+        if (ev.oldVersion < 3) db.createObjectStore('practice', { autoIncrement: true }).createIndex('songId', 'songId');
       };
       open.onsuccess = () => {
         // 다른 탭에서 스키마를 올리려 하면 연결을 닫아 업그레이드를 막지 않는다
@@ -135,6 +136,19 @@ export class IdbLearning implements LearningRepository {
     });
   }
 
+  addPracticeLog(log: PracticeLog): Promise<void> {
+    return this.run(['practice'], 'readwrite', (t) => {
+      t.objectStore('practice').add(log);
+    });
+  }
+
+  async listPracticeLogs(songId?: string): Promise<PracticeLog[]> {
+    const all = await this.run(['practice'], 'readonly', (t) =>
+      req((songId ? t.objectStore('practice').index('songId').getAll(songId) : t.objectStore('practice').getAll()) as IDBRequest<unknown[]>),
+    );
+    return all.filter(isPracticeLog);
+  }
+
   async getLessonProgress(): Promise<Record<string, LessonProgress>> {
     const all = await this.run(['lessons'], 'readonly', (t) => req(t.objectStore('lessons').getAll() as IDBRequest<unknown[]>));
     return Object.fromEntries(all.filter(isLessonProgress).map((p) => [p.lessonId, p])); // 손상 기록은 무시
@@ -147,10 +161,12 @@ export class IdbLearning implements LearningRepository {
   }
 
   /** 백업 복원: 한 트랜잭션에서 모두 지우고 다시 채운다 (중간에 실패하면 이전 상태 그대로) */
-  replaceAll(data: { settings: LearningSettings; items: readonly ItemState[]; events: readonly QuizEvent[]; lessons: readonly LessonProgress[] }): Promise<void> {
+  replaceAll(data: { settings: LearningSettings; items: readonly ItemState[]; events: readonly QuizEvent[]; lessons: readonly LessonProgress[]; practice?: readonly PracticeLog[] }): Promise<void> {
     const settings = validate({ ...DEFAULT_LEARNING_SETTINGS, ...data.settings });
-    return this.run(['items', 'events', 'settings', 'lessons'], 'readwrite', (t) => {
-      for (const name of ['items', 'events', 'settings', 'lessons']) t.objectStore(name).clear();
+    return this.run(['items', 'events', 'settings', 'lessons', 'practice'], 'readwrite', (t) => {
+      // 연습 기록이 없는(예전) 백업이면 기존 연습 기록은 그대로 둔다
+      for (const name of ['items', 'events', 'settings', 'lessons', ...(data.practice ? ['practice'] : [])]) t.objectStore(name).clear();
+      for (const l of data.practice ?? []) t.objectStore('practice').add(l);
       t.objectStore('settings').put(settings, 'learning');
       for (const s of data.items) t.objectStore('items').put(s);
       for (const e of data.events) t.objectStore('events').add(e);
@@ -160,8 +176,8 @@ export class IdbLearning implements LearningRepository {
 
   /** 전체 초기화 */
   clearAll(): Promise<void> {
-    return this.run(['items', 'events', 'settings', 'lessons'], 'readwrite', (t) => {
-      for (const name of ['items', 'events', 'settings', 'lessons']) t.objectStore(name).clear();
+    return this.run(['items', 'events', 'settings', 'lessons', 'practice'], 'readwrite', (t) => {
+      for (const name of ['items', 'events', 'settings', 'lessons', 'practice']) t.objectStore(name).clear();
     });
   }
 

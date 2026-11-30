@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 const held = (page: import('@playwright/test').Page, midi: number) => page.locator(`[data-midi="${midi}"]`);
 

@@ -4,6 +4,7 @@ import type { QuizSettings, QuizType } from '../quiz/items';
 import type { Clef, NamingSystem } from '../quiz/staff';
 import type { Grade } from '../quiz/grading';
 import type { LessonProgress } from '../lesson/types';
+import type { FollowStats } from '../practice/evaluator';
 
 export interface QuizEvent {
   readonly key: string;
@@ -41,6 +42,26 @@ export const DEFAULT_LEARNING_SETTINGS: LearningSettings = {
   level: null,
 };
 
+/** 연습 기록 (PRC-64, DATA-04) */
+export interface PracticeLog {
+  readonly songId: string;
+  readonly startedAt: number;
+  readonly endedAt: number;
+  /** 재생·대기 중이던 시간(초) */
+  readonly activeSec: number;
+  readonly mode: 'listen' | 'follow' | 'wait';
+  /** 연습 모드에서 사용자가 친 손 */
+  readonly hands: { readonly L: boolean; readonly R: boolean };
+  readonly tempoScale: number;
+  readonly loop: { readonly startBeat: number; readonly endBeat: number } | null;
+  /** 따라 치기 평가 (여러 반복 회차 합산) */
+  readonly stats: FollowStats | null;
+  /** 대기 모드에서 틀리게 누른 횟수 */
+  readonly waitWrong: number;
+  /** 마디별 평가 (따라 치기) */
+  readonly measures: readonly { readonly index: number; readonly expected: number; readonly hits: number }[];
+}
+
 export interface LearningRepository {
   getStates(): Promise<Record<string, ItemState>>;
   putStates(states: readonly ItemState[]): Promise<void>;
@@ -52,6 +73,8 @@ export interface LearningRepository {
   listEvents(since?: number): Promise<QuizEvent[]>;
   getLessonProgress(): Promise<Record<string, LessonProgress>>;
   putLessonProgress(progress: LessonProgress): Promise<void>;
+  addPracticeLog(log: PracticeLog): Promise<void>;
+  listPracticeLogs(songId?: string): Promise<PracticeLog[]>;
   getSettings(): Promise<LearningSettings>;
   putSettings(patch: Partial<LearningSettings>): Promise<LearningSettings>;
 }

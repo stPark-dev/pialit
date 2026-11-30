@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 
 const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);

@@ -109,3 +109,20 @@ describe('리뷰 중간-2: 다른 탭이 업그레이드를 막을 때', () => {
     old.close();
   });
 });
+
+describe('연습 기록 (v3)', () => {
+  const log = (songId: string) => ({
+    songId, startedAt: 1, endedAt: 2, activeSec: 30, mode: 'follow' as const, hands: { L: false, R: true }, tempoScale: 0.8, loop: null,
+    stats: { expected: 10, hits: 8, wrong: 1, missed: 2, meanAbsErrorMs: 40, lateRatio: 0.5, completion: 0.8 }, waitWrong: 0, measures: [{ index: 0, expected: 4, hits: 3 }],
+  });
+  it('저장·곡별 조회, 손상 기록은 무시, 초기화 시 삭제', async () => {
+    const r = repo();
+    await r.addPracticeLog(log('a'));
+    await r.addPracticeLog(log('b'));
+    await r.addPracticeLog({ songId: 'a', mode: 'x' } as never);
+    expect(await r.listPracticeLogs()).toHaveLength(2);
+    expect((await r.listPracticeLogs('a')).map((l) => l.songId)).toEqual(['a']);
+    await r.clearAll();
+    expect(await r.listPracticeLogs()).toEqual([]);
+  });
+});
