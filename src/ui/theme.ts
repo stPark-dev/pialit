@@ -2,6 +2,7 @@
 export interface Palette {
   surface: string; surface2: string; line: string; ink: string; inkMuted: string;
   accent: string; rh: string; lh: string; onRh: string; onLh: string; review: string;
+  scorePaper: string; scoreInk: string; scoreAccent: string; scoreReview: string;
 }
 
 export function readPalette(): Palette {
@@ -10,6 +11,7 @@ export function readPalette(): Palette {
   return {
     surface: v('--surface'), surface2: v('--surface-2'), line: v('--line'), ink: v('--ink'), inkMuted: v('--ink-muted'),
     accent: v('--accent'), rh: v('--hand-rh'), lh: v('--hand-lh'), onRh: v('--on-hand-rh'), onLh: v('--on-hand-lh'), review: v('--review'),
+    scorePaper: v('--score-paper'), scoreInk: v('--score-ink'), scoreAccent: v('--score-accent'), scoreReview: v('--score-review'),
   };
 }
 

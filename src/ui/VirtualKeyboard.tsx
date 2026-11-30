@@ -113,14 +113,14 @@ export function VirtualKeyboard({ layout, snap }: { layout: KeyboardLayout; snap
           onLostPointerCapture={release(k.midi)}
           className={
             k.black
-              ? 'absolute top-0 z-10 h-[62%] rounded-b-[4px] bg-ink data-[held=1]:bg-accent data-[play=L]:bg-hand-lh data-[play=R]:bg-hand-rh group'
-              : 'absolute top-0 h-full rounded-b-[6px] border border-line bg-surface data-[held=1]:bg-accent/30 data-[play=L]:bg-hand-lh data-[play=R]:bg-hand-rh group'
+              ? 'absolute top-0 z-10 h-[62%] rounded-b-[4px] bg-key-black data-[held=1]:bg-key-held data-[play=L]:bg-key-lh data-[play=R]:bg-key-rh group'
+              : 'absolute top-0 h-full rounded-b-[6px] border border-line bg-key-white data-[held=1]:bg-key-held data-[play=L]:bg-key-lh data-[play=R]:bg-key-rh group'
           }
           style={{ left: `${(k.x / total) * 100}%`, width: `${(k.width / total) * 100}%` }}
         >
-          <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-[11px] font-semibold text-on-hand-rh group-data-[play=L]:text-on-hand-lh" />
+          <span className="pointer-events-none absolute inset-x-0 bottom-1.5 text-center text-caption font-semibold text-on-key-rh group-data-[play=L]:text-on-key-lh" />
           {!k.black && k.midi % 12 === 0 && (
-            <span className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-[10px] text-ink-muted">C{k.midi / 12 - 1}</span>
+            <span className="pointer-events-none absolute inset-x-0 bottom-6 text-center text-caption text-key-label group-data-[play=L]:opacity-0 group-data-[play=R]:opacity-0 group-data-[held=1]:opacity-0">C{k.midi / 12 - 1}</span>
           )}
         </div>
       ))}

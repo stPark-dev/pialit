@@ -56,7 +56,14 @@ npm run dev         # 앱: http://localhost:5173 · 스파이크: /spikes/osmd.h
 2. **주 사용 환경 Android** — iOS 지원 불필요. Android 실기기 측정을 Phase 0·1 종료 기준에 포함.
 3. **UI 프레임워크** — React + Vite + Tailwind CSS. 디자인 작업 흐름은 [DESIGN.md §10](DESIGN.md).
 
-## 라이선스 유의사항
+## 라이선스
+
+- 소스 코드와 문서: [MIT](LICENSE)
+- PIALIT 이름·로고·아이콘(`design/brand/`, `public/icon*`): MIT 적용 대상 아님 — [이용 조건](design/brand/LICENSE.md)
+- 서드파티 라이브러리: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) (`npm run licenses`로 갱신)
+- PIG 운지 데이터셋은 저장소에 포함하지 않음 (비영리·학술 이용 조건, 직접 받아 `data/pig/`에 둠)
+
+### 라이선스 유의사항
 
 - 번들 라이브러리는 허용적 라이선스(MIT, BSD, Apache, 퍼블릭 도메인, 고지 조건부 CC-BY)를 우선한다.
 - AGPL(Audiveris, homr)은 클라이언트에 번들하지 않는다. ThumbSet(라이선스 미표기)과 이를 사용한 사전학습 가중치는 쓰지 않는다.

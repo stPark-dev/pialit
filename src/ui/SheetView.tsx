@@ -4,9 +4,10 @@ import { useSession } from './session-context';
 import { onThemeChange, readPalette } from './theme';
 import type { SessionSnapshot } from '../app/practice-session';
 
+/** 악보는 테마와 무관하게 밝은 종이 위에 그린다 (DESIGN.md §5.1) */
 const colors = (): ScoreColors => {
   const p = readPalette();
-  return { ink: p.ink, accent: p.accent, review: p.review, current: p.accent };
+  return { ink: p.scoreInk, accent: p.scoreAccent, review: p.scoreReview, current: p.scoreAccent };
 };
 
 export function SheetView({ snap }: { snap: SessionSnapshot }) {
@@ -85,10 +86,10 @@ export function SheetView({ snap }: { snap: SessionSnapshot }) {
   }, [state, session]);
 
   return (
-    <div className="relative h-full overflow-auto bg-surface" data-testid="sheet">
+    <div className="relative h-full overflow-auto bg-score-paper" data-testid="sheet">
       <div ref={hostRef} className="min-h-full px-2" />
       {state !== 'ready' && (
-        <div className="absolute inset-0 flex items-center justify-center text-label text-ink-muted">
+        <div className="absolute inset-0 flex items-center justify-center text-label text-score-ink">
           {state === 'loading' ? '악보 그리는 중…' : '악보를 그리지 못했습니다'}
         </div>
       )}

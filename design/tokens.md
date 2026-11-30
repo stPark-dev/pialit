@@ -1,229 +1,90 @@
-# Design Tokens — proposal (▣ mockup, not implemented)
+# Design Tokens — 측정표
 
-Source: `../DESIGN.md` §5. This file is the Phase 0 spike S6 proposal for the Tailwind CSS v4 `@theme` block. It is **not** wired into `src/` yet; whoever owns the Tailwind setup should paste the block below into the main CSS entry and adjust.
+> 자동 생성 문서: `npx tsx tools/design/gen-tokens-doc.ts`. 원본 값은 `src/styles/app.css`, 기준은 [DESIGN.md §5.1](../DESIGN.md).
+> 같은 요구사항을 `tests/design-tokens.test.ts`가 검사하므로, 기준 미달 값은 테스트를 통과할 수 없다.
 
-Contrast was measured with the WCAG 2.x relative-luminance formula (small node script, run outside the project). Thresholds: text 4.5:1 (AA normal), non-text UI / graphical objects 3:1 (WCAG 1.4.11).
+기준: 텍스트·작은 손가락 번호 4.5:1 (WCAG AA), 필수 비텍스트 그래픽 3:1 (WCAG 1.4.11).
 
-## 1. Changes vs DESIGN.md §5 (light mode only)
+## 토큰
 
-Dark-mode values are all unchanged — every dark pair passes.
-
-| Token | DESIGN.md §5 | Proposed | Why |
-|---|---|---|---|
-| `--hand-lh` | `#E07A1F` | `#C96A14` | Old value was 3.01:1 on surface and **2.88:1 on bg** — fails 3:1 for roll notes / key fills on bg and 4.5:1 for any text. New value is ≥3.35:1 on all three light surfaces, and Charcoal Ink finger numbers on it reach 4.60:1. Still clearly orange. |
-| `--hand-lh-ink` (new) | — | light `#A85A10` / dark `#FFB066` | Text-safe variant for small "L" labels / left-hand text on white (5.08:1). Needed because a fill orange that is light enough to look orange cannot also pass 4.5:1 as text. |
-| `--ok` | `#2E8B57` | `#2A7F4F` | 4.25:1 on surface failed AA for the "정답" text. New 4.94:1. |
-| `--review` | `#B58900` | `#8A6A00` | 3.21:1 on surface failed AA for "검토 필요 ?" text. New 5.07:1. |
-
-All other hex values are kept as in DESIGN.md §5.
-
-## 2. Final token table
-
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| `--bg` | `#FAFAF8` | `#121214` | App background |
-| `--surface` | `#FFFFFF` | `#1B1B1E` | Cards, panels, sheet & roll background |
-| `--surface-2` | `#F2F1EE` | `#232327` | Secondary areas, transport bar, segmented track |
-| `--ink` | `#1A1A1C` | `#ECECEA` | Body text, notation |
-| `--ink-muted` | `#6B6B70` | `#9A9AA0` | Secondary text |
-| `--line` | `#E3E2DE` | `#2E2E33` | Dividers, borders |
-| `--accent` | `#4057D6` | `#8C9BFF` | Current position, cursor, primary button, focus |
-| `--on-accent` | `#FFFFFF` | `#121214` | Text on accent buttons |
-| `--hand-rh` | `#2F6FDB` | `#6FA3FF` | Right hand fill |
-| `--on-hand-rh` | `#FFFFFF` | `#121214` | Finger numbers on RH notes |
-| `--hand-lh` | `#C96A14` | `#FFB066` | Left hand fill |
-| `--on-hand-lh` | `#1A1A1C` | `#121214` | Finger numbers on LH notes |
-| `--hand-lh-ink` | `#A85A10` | `#FFB066` | Left-hand text labels |
-| `--ok` | `#2A7F4F` | `#5CC48A` | Correct (+ ✓) |
-| `--err` | `#C8433A` | `#FF7A70` | Wrong (+ ✕) |
-| `--review` | `#8A6A00` | `#E6C04A` | Fingering review needed (+ `?`) |
-
-Font: `Pretendard` (UI, Korean + Latin; `tabular-nums` for numbers), Bravura for notation (renderer-owned).
-Type scale: label 13px, body 15px/1.5, section title 20px, screen title 24px / 28px, weight 600 for titles.
-Spacing: 4px grid (Tailwind v4 default `--spacing: 0.25rem` already matches). Component padding 8/12/16, section gaps 24/32.
-Radius: button/input 8px, card 12px, roll note 3px.
-Shadow: light-mode cards only `0 1px 2px rgb(26 26 28 / 0.06)`; none in dark.
-Motion: 120ms / 200ms, `ease-out` (`cubic-bezier(0, 0, 0.2, 1)`).
-
-## 3. Contrast ratios (measured)
-
-### Light
-| Pair | Ratio | Result |
+| 토큰 | Light | Dark |
 |---|---|---|
-| ink on bg | 16.63 | AA text |
-| ink on surface | 17.38 | AA text |
-| ink-muted on bg | 5.07 | AA text |
-| ink-muted on surface | 5.30 | AA text |
-| ink-muted on surface-2 | 4.69 | AA text |
-| accent on surface | 5.91 | AA text |
-| accent on bg | 5.66 | AA text |
-| accent on surface-2 | 5.23 | AA text |
-| on-accent (#FFF) on accent | 5.91 | AA text |
-| hand-rh on surface | 4.75 | AA text |
-| hand-rh on bg | 4.55 | AA text (marginal) |
-| hand-rh on surface-2 | 4.21 | non-text only |
-| hand-lh `#C96A14` on surface / bg / surface-2 | 3.78 / 3.62 / 3.35 | non-text 3:1 only |
-| hand-lh-ink `#A85A10` on surface / bg | 5.08 / 4.86 | AA text |
-| finger # white on hand-rh | 4.75 | AA text |
-| finger # ink on hand-lh | 4.60 | AA text |
-| ok on surface / bg / surface-2 | 4.94 / 4.73 / 4.38 | AA on surface & bg only |
-| err on surface / bg / surface-2 | 4.86 / 4.65 / 4.30 | AA on surface & bg only |
-| review on surface / surface-2 | 5.07 / 4.49 | AA on surface only |
-| *(old) hand-lh `#E07A1F` on surface / bg* | *3.01 / 2.88* | *failed* |
-| *(old) ok `#2E8B57` on surface* | *4.25* | *failed* |
-| *(old) review `#B58900` on surface* | *3.21* | *failed* |
+| `--bg` | `#F7F5F0` | `#0D1015` |
+| `--surface` | `#FFFFFF` | `#171C24` |
+| `--surface-2` | `#EFEEE9` | `#212834` |
+| `--ink` | `#141820` | `#F7F5F0` |
+| `--ink-muted` | `#586170` | `#ABB5C5` |
+| `--line` | `#D8DCE2` | `#343D4A` |
+| `--accent` | `#1459CF` | `#6CA5FF` |
+| `--on-accent` | `#FFFFFF` | `#0D1015` |
+| `--hand-rh` | `#2F6FDB` | `#6FA3FF` |
+| `--on-hand-rh` | `#FFFFFF` | `#0D1015` |
+| `--hand-lh` | `#C96A14` | `#FFB066` |
+| `--on-hand-lh` | `#141820` | `#0D1015` |
+| `--hand-lh-ink` | `#A85A10` | `#FFB066` |
+| `--ok` | `#2A7F4F` | `#5CC48A` |
+| `--err` | `#BF3D35` | `#FF7A70` |
+| `--review` | `#8A6A00` | `#E6C04A` |
+| `--key-white` | `#FFFFFF` | `#E8E5DE` |
+| `--key-label` | `#586170` | `#586170` |
+| `--key-held` | `#1459CF` | `#1459CF` |
+| `--score-paper` | `#FFFCF6` | `#FFFCF6` |
+| `--score-ink` | `#16191F` | `#16191F` |
+| `--score-accent` | `#1459CF` | `#1459CF` |
+| `--score-review` | `#8A6A00` | `#8A6A00` |
+| `--key-black` | `#141820` | `#141820` |
+| `--key-rh` | `#2F6FDB` | `#2F6FDB` |
+| `--on-key-rh` | `#FFFFFF` | `#FFFFFF` |
+| `--key-lh` | `#C96A14` | `#C96A14` |
+| `--on-key-lh` | `#141820` | `#141820` |
 
-### Dark
-| Pair | Ratio | Result |
-|---|---|---|
-| ink on bg / surface | 15.82 / 14.53 | AA |
-| ink-muted on bg / surface / surface-2 | 6.69 / 6.14 / 5.59 | AA |
-| accent on surface / bg / surface-2 | 6.75 / 7.35 / 6.15 | AA |
-| on-accent (#121214) on accent | 7.35 | AA |
-| hand-rh on surface / surface-2 | 6.84 / 6.23 | AA |
-| hand-lh on surface / surface-2 | 9.54 / 8.69 | AA |
-| finger # #121214 on hand-rh / hand-lh | 7.45 / 10.38 | AA |
-| ok / err / review on surface | 7.95 / 6.77 / 9.82 | AA |
+## 조합별 대비
 
-### Usage rules derived from the numbers
-1. In light mode, put semantic-colored **text** (ok / err / review / hand-rh) on `--surface` or `--bg`, not on `--surface-2`.
-2. Use `--hand-lh-ink`, not `--hand-lh`, for left-hand text in light mode.
-3. Finger numbers: white on RH notes, ink on LH notes (light); `#121214` on both (dark). Keep the thin outline from DESIGN.md §5.1.
-4. RH and LH fills are close in luminance (1.26:1 against each other in light mode), so they only differ by hue. That is acceptable only because of the double encoding (R/L label, LH hatch pattern) required by DESIGN.md §5.1 — do not drop it.
-5. Dark-mode accent `#8C9BFF` has high HSL saturation as a light tint; it reads as soft periwinkle, not neon, but avoid using it as a large fill area.
+| 전경 / 배경 | 기준 | Light | Dark | 쓰이는 곳 |
+|---|---|---|---|---|
+| `ink` / `bg` | 4.5:1 | 16.32 | 17.49 | 본문 |
+| `ink` / `surface` | 4.5:1 | 17.78 | 15.70 | 카드 본문 |
+| `ink` / `surface-2` | 4.5:1 | 15.30 | 13.59 | 컨트롤 바 텍스트 |
+| `ink-muted` / `bg` | 4.5:1 | 5.74 | 9.21 | 상태 줄 |
+| `ink-muted` / `surface` | 4.5:1 | 6.25 | 8.26 | 카드 보조 텍스트 |
+| `ink-muted` / `surface-2` | 4.5:1 | 5.38 | 7.16 | 시간 표시 |
+| `on-accent` / `accent` | 4.5:1 | 6.25 | 7.68 | 주요 버튼·선택된 보기 |
+| `err` / `bg` | 4.5:1 | 4.90 | 7.50 | 오류 메시지 |
+| `ok` / `surface` | 4.5:1 | 4.94 | 7.91 | 정답 텍스트 |
+| `review` / `bg` | 4.5:1 | 4.65 | 10.89 | 상태 줄 검토 필요 |
+| `review` / `surface` | 4.5:1 | 5.07 | 9.77 | 롤 검토 배지(surface 바탕) |
+| `hand-lh-ink` / `surface` | 4.5:1 | 5.08 | 9.49 | 왼손 텍스트 |
+| `on-hand-rh` / `hand-rh` | 4.5:1 | 4.75 | 7.58 | 롤 오른손 노트 손가락 번호 |
+| `on-hand-lh` / `hand-lh` | 4.5:1 | 4.70 | 10.57 | 롤 왼손 노트 손가락 번호 |
+| `on-hand-rh` / `hand-rh` | 4.5:1 | 4.75 | 7.58 | 손 토글 버튼 텍스트 |
+| `score-ink` / `score-paper` | 4.5:1 | 17.19 | 17.19 | 악보 기호·손가락 번호 |
+| `score-review` / `score-paper` | 4.5:1 | 4.95 | 4.95 | 악보 검토 필요 번호 |
+| `on-key-rh` / `key-rh` | 4.5:1 | 4.75 | 4.75 | 건반 위 오른손 손가락 번호 |
+| `on-key-lh` / `key-lh` | 4.5:1 | 4.70 | 4.70 | 건반 위 왼손 손가락 번호 |
+| `key-label` / `key-white` | 4.5:1 | 6.25 | 4.97 | 건반 C 표기 |
+| `hand-rh` / `surface` | 3:1 | 4.75 | 6.81 | 롤 오른손 노트 |
+| `hand-lh` / `surface` | 3:1 | 3.78 | 9.49 | 롤 왼손 노트 |
+| `accent` / `surface` | 3:1 | 6.25 | 6.89 | 포커스·즐겨찾기·슬라이더 |
+| `accent` / `bg` | 3:1 | 5.74 | 7.68 | 포커스 링 |
+| `score-accent` / `score-paper` | 3:1 | 6.10 | 6.10 | 악보 현재 음 강조·커서 |
+| `key-rh` / `key-white` | 3:1 | 4.75 | 3.78 | 건반 오른손 강조 |
+| `key-lh` / `key-white` | 3:1 | 3.78 | 3.01 | 건반 왼손 강조 |
+| `key-black` / `key-white` | 3:1 | 17.78 | 14.13 | 검은/흰 건반 구분 |
+| `key-held` / `key-white` | 3:1 | 6.25 | 4.97 | 누른 흰 건반 |
 
-## 4. Paste-ready CSS (Tailwind v4)
+## 브랜드 값에서 바꾼 것
 
-Tailwind v4 dark mode follows `prefers-color-scheme` by default; the `@custom-variant` line switches the `dark:` variant to a `.dark` class. The variables below support both: the OS preference applies unless the user picks a theme explicitly (`.light` / `.dark` on `<html>`).
+| 토큰 | DESIGN.md 초안 | 적용 값 | 이유 |
+|---|---|---|---|
+| `--err` (Light) | `#C8433A` | `#BF3D35` | 새 배경 `#F7F5F0` 위에서 4.46:1로 기준 미달 → 4.90:1 |
 
-```css
-@import "tailwindcss";
+## 추가한 토큰 (DESIGN.md §5.1 보완)
 
-/* dark: variant = .dark class on an ancestor */
-@custom-variant dark (&:where(.dark, .dark *));
+- `--score-accent`, `--score-review`: 다크 모드에서도 악보는 밝은 종이(`--score-paper`)를 유지하므로, 악보 위 강조·검토 표시는 테마와 무관하게 라이트 값 사용.
+- `--key-white`, `--key-black`, `--key-rh`, `--key-lh`, `--on-key-rh`, `--on-key-lh`, `--key-label`, `--key-held`: 가상 건반은 실제 건반처럼 흰 건반은 밝게, 검은 건반은 어둡게 유지 (이전에는 다크 모드에서 검은 건반이 `--ink`(아이보리)로 반전되던 문제).
 
-/* Raw palette — read by Canvas/SVG renderers via getComputedStyle */
-:root {
-  --bg: #FAFAF8;
-  --surface: #FFFFFF;
-  --surface-2: #F2F1EE;
-  --ink: #1A1A1C;
-  --ink-muted: #6B6B70;
-  --line: #E3E2DE;
-  --accent: #4057D6;
-  --on-accent: #FFFFFF;
-  --hand-rh: #2F6FDB;
-  --on-hand-rh: #FFFFFF;
-  --hand-lh: #C96A14;
-  --on-hand-lh: #1A1A1C;
-  --hand-lh-ink: #A85A10;
-  --ok: #2A7F4F;
-  --err: #C8433A;
-  --review: #8A6A00;
-  --shadow-card: 0 1px 2px rgb(26 26 28 / 0.06);
-  color-scheme: light;
-}
+## 측정하지 않은 것 (수동 확인)
 
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    --bg: #121214;
-    --surface: #1B1B1E;
-    --surface-2: #232327;
-    --ink: #ECECEA;
-    --ink-muted: #9A9AA0;
-    --line: #2E2E33;
-    --accent: #8C9BFF;
-    --on-accent: #121214;
-    --hand-rh: #6FA3FF;
-    --on-hand-rh: #121214;
-    --hand-lh: #FFB066;
-    --on-hand-lh: #121214;
-    --hand-lh-ink: #FFB066;
-    --ok: #5CC48A;
-    --err: #FF7A70;
-    --review: #E6C04A;
-    --shadow-card: none;
-    color-scheme: dark;
-  }
-}
-
-:root.dark {
-  --bg: #121214;
-  --surface: #1B1B1E;
-  --surface-2: #232327;
-  --ink: #ECECEA;
-  --ink-muted: #9A9AA0;
-  --line: #2E2E33;
-  --accent: #8C9BFF;
-  --on-accent: #121214;
-  --hand-rh: #6FA3FF;
-  --on-hand-rh: #121214;
-  --hand-lh: #FFB066;
-  --on-hand-lh: #121214;
-  --hand-lh-ink: #FFB066;
-  --ok: #5CC48A;
-  --err: #FF7A70;
-  --review: #E6C04A;
-  --shadow-card: none;
-  color-scheme: dark;
-}
-
-/* Tailwind utilities: bg-bg, bg-surface, text-ink, text-ink-muted, border-line,
-   bg-accent, text-on-accent, bg-hand-rh, text-hand-lh-ink, text-ok, ... */
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-line: var(--line);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
-  --color-hand-rh: var(--hand-rh);
-  --color-on-hand-rh: var(--on-hand-rh);
-  --color-hand-lh: var(--hand-lh);
-  --color-on-hand-lh: var(--on-hand-lh);
-  --color-hand-lh-ink: var(--hand-lh-ink);
-  --color-ok: var(--ok);
-  --color-err: var(--err);
-  --color-review: var(--review);
-  --shadow-card: var(--shadow-card);
-}
-
-@theme {
-  --font-sans: "Pretendard Variable", Pretendard, system-ui, "Noto Sans KR", sans-serif;
-  --font-music: Bravura, serif;
-
-  --text-label: 13px;
-  --text-body: 15px;
-  --text-body--line-height: 1.5;
-  --text-title: 20px;
-  --text-screen: 24px;
-  --text-screen-lg: 28px;
-
-  --spacing: 0.25rem; /* 4px grid */
-
-  --radius-control: 8px; /* buttons, inputs */
-  --radius-card: 12px;
-  --radius-note: 3px;
-
-  --ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --duration-fast: 120ms;
-  --duration-base: 200ms;
-}
-
-body {
-  background: var(--bg);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: var(--text-body);
-  line-height: 1.5;
-}
-
-.tabular { font-variant-numeric: tabular-nums; }
-```
-
-Notes:
-- `@theme inline` is used for colors so utilities reference the runtime CSS variables (theme switching works without regenerating CSS).
-- Pretendard is not bundled here; self-host the OFL webfont (dynamic subset) rather than a CDN so the PWA works offline.
-- The light/dark blocks are duplicated on purpose (media query + explicit class); a build step or `light-dark()` could dedupe later, but `light-dark()` doesn't respect a `.dark` class override, so the duplication is the simplest correct form.
+- `--line`(구분선): 장식용으로 보고 대비 기준을 적용하지 않음. 흰 건반 경계는 검은 건반 배치로도 구분됨.
+- 반투명 표현(롤 노트의 `R`/`L` 미세 레이블 70% 불투명도, 왼손 사선 패턴, 비활성 손 30% 흐림): 보조 정보로, 손 구분은 색 + 패턴 + 레이블의 중복 인코딩으로 전달.
+- OSMD 커서(악보 위 `--score-accent` 35% 불투명도) 위의 악보 기호 가독성.

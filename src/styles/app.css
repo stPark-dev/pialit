@@ -3,68 +3,108 @@
 /* dark: variant = .dark class on an ancestor */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Raw palette — read by Canvas/SVG renderers via getComputedStyle */
+/* Raw palette — read by Canvas/SVG renderers via getComputedStyle.
+   값은 DESIGN.md §5.1, 대비는 tests/design-tokens.test.ts가 검사한다 (측정표: design/tokens.md) */
 :root {
-  --bg: #FAFAF8;
+  --bg: #F7F5F0;
   --surface: #FFFFFF;
-  --surface-2: #F2F1EE;
-  --ink: #1A1A1C;
-  --ink-muted: #6B6B70;
-  --line: #E3E2DE;
-  --accent: #4057D6;
+  --surface-2: #EFEEE9;
+  --ink: #141820;
+  --ink-muted: #586170;
+  --line: #D8DCE2;
+  --accent: #1459CF;
   --on-accent: #FFFFFF;
   --hand-rh: #2F6FDB;
   --on-hand-rh: #FFFFFF;
   --hand-lh: #C96A14;
-  --on-hand-lh: #1A1A1C;
+  --on-hand-lh: #141820;
   --hand-lh-ink: #A85A10;
   --ok: #2A7F4F;
-  --err: #C8433A;
+  --err: #BF3D35;
   --review: #8A6A00;
-  --shadow-card: 0 1px 2px rgb(26 26 28 / 0.06);
+  --key-white: #FFFFFF;
+  --key-label: #586170;
+  --key-held: #1459CF;
+  /* 테마와 무관: 악보는 밝은 종이, 건반은 실제 건반처럼 (DESIGN.md §5.1) */
+  --score-paper: #FFFCF6;
+  --score-ink: #16191F;
+  --score-accent: #1459CF;
+  --score-review: #8A6A00;
+  --key-black: #141820;
+  --key-rh: #2F6FDB;
+  --on-key-rh: #FFFFFF;
+  --key-lh: #C96A14;
+  --on-key-lh: #141820;
+  --shadow-card: 0 1px 2px rgb(13 16 21 / 0.06);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light) {
-    --bg: #121214;
-    --surface: #1B1B1E;
-    --surface-2: #232327;
-    --ink: #ECECEA;
-    --ink-muted: #9A9AA0;
-    --line: #2E2E33;
-    --accent: #8C9BFF;
-    --on-accent: #121214;
-    --hand-rh: #6FA3FF;
-    --on-hand-rh: #121214;
-    --hand-lh: #FFB066;
-    --on-hand-lh: #121214;
-    --hand-lh-ink: #FFB066;
-    --ok: #5CC48A;
-    --err: #FF7A70;
-    --review: #E6C04A;
-    --shadow-card: none;
+  --bg: #0D1015;
+  --surface: #171C24;
+  --surface-2: #212834;
+  --ink: #F7F5F0;
+  --ink-muted: #ABB5C5;
+  --line: #343D4A;
+  --accent: #6CA5FF;
+  --on-accent: #0D1015;
+  --hand-rh: #6FA3FF;
+  --on-hand-rh: #0D1015;
+  --hand-lh: #FFB066;
+  --on-hand-lh: #0D1015;
+  --hand-lh-ink: #FFB066;
+  --ok: #5CC48A;
+  --err: #FF7A70;
+  --review: #E6C04A;
+  --key-white: #E8E5DE;
+  --key-label: #586170;
+  --key-held: #1459CF;
+  /* 테마와 무관: 악보는 밝은 종이, 건반은 실제 건반처럼 (DESIGN.md §5.1) */
+  --score-paper: #FFFCF6;
+  --score-ink: #16191F;
+  --score-accent: #1459CF;
+  --score-review: #8A6A00;
+  --key-black: #141820;
+  --key-rh: #2F6FDB;
+  --on-key-rh: #FFFFFF;
+  --key-lh: #C96A14;
+  --on-key-lh: #141820;
+  --shadow-card: none;
     color-scheme: dark;
   }
 }
 
 :root.dark {
-  --bg: #121214;
-  --surface: #1B1B1E;
-  --surface-2: #232327;
-  --ink: #ECECEA;
-  --ink-muted: #9A9AA0;
-  --line: #2E2E33;
-  --accent: #8C9BFF;
-  --on-accent: #121214;
+  --bg: #0D1015;
+  --surface: #171C24;
+  --surface-2: #212834;
+  --ink: #F7F5F0;
+  --ink-muted: #ABB5C5;
+  --line: #343D4A;
+  --accent: #6CA5FF;
+  --on-accent: #0D1015;
   --hand-rh: #6FA3FF;
-  --on-hand-rh: #121214;
+  --on-hand-rh: #0D1015;
   --hand-lh: #FFB066;
-  --on-hand-lh: #121214;
+  --on-hand-lh: #0D1015;
   --hand-lh-ink: #FFB066;
   --ok: #5CC48A;
   --err: #FF7A70;
   --review: #E6C04A;
+  --key-white: #E8E5DE;
+  --key-label: #586170;
+  --key-held: #1459CF;
+  /* 테마와 무관: 악보는 밝은 종이, 건반은 실제 건반처럼 (DESIGN.md §5.1) */
+  --score-paper: #FFFCF6;
+  --score-ink: #16191F;
+  --score-accent: #1459CF;
+  --score-review: #8A6A00;
+  --key-black: #141820;
+  --key-rh: #2F6FDB;
+  --on-key-rh: #FFFFFF;
+  --key-lh: #C96A14;
+  --on-key-lh: #141820;
   --shadow-card: none;
   color-scheme: dark;
 }
@@ -88,6 +128,16 @@
   --color-ok: var(--ok);
   --color-err: var(--err);
   --color-review: var(--review);
+  --color-score-paper: var(--score-paper);
+  --color-score-ink: var(--score-ink);
+  --color-key-white: var(--key-white);
+  --color-key-black: var(--key-black);
+  --color-key-label: var(--key-label);
+  --color-key-held: var(--key-held);
+  --color-key-rh: var(--key-rh);
+  --color-on-key-rh: var(--on-key-rh);
+  --color-key-lh: var(--key-lh);
+  --color-on-key-lh: var(--on-key-lh);
   --shadow-card: var(--shadow-card);
 }
 
@@ -95,12 +145,19 @@
   --font-sans: "Pretendard Variable", Pretendard, system-ui, "Noto Sans KR", sans-serif;
   --font-music: Bravura, serif;
 
-  --text-label: 13px;
-  --text-body: 15px;
-  --text-body--line-height: 1.5;
+  /* DESIGN.md §5.2: 캡션 12/16, 보조 14/20, 본문 16/24, 섹션 20/28, 제목 24/32, 디스플레이 32/40 */
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
   --text-title: 20px;
+  --text-title--line-height: 28px;
   --text-screen: 24px;
-  --text-screen-lg: 28px;
+  --text-screen--line-height: 32px;
+  --text-screen-lg: 32px;
+  --text-screen-lg--line-height: 40px;
 
   --spacing: 0.25rem; /* 4px grid */
 
@@ -118,7 +175,7 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  line-height: 1.5;
+  line-height: 24px;
 }
 
 .tabular { font-variant-numeric: tabular-nums; }

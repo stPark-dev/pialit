@@ -1,4 +1,6 @@
-# Design System: Piano Self-Study
+# Design System: PIALIT
+
+> PIALIT 브랜드 토큰(DESIGN.md v0.2 §5.1)으로 갱신 — 2026-11-30. 로고·아이콘: `design/brand/`. 실제 값의 원본은 `src/styles/app.css`, 대비는 `design/tokens.md`.
 
 > Derived artifact. Source of truth is `../DESIGN.md` (§1, §5, §7, §10). Generated with the `taste-design` skill using the project overrides in DESIGN.md §10: Creativity 4, Variance 3, Motion 2, Density 5-6, no hero section, Pretendard, one accent + two functional hand colors. Status: ▣ mockup input only — not implemented.
 
@@ -20,22 +22,22 @@ Primary device: Android tablet in landscape (about 1280×800 dp). Secondary: And
 Neutral warm-gray base, a single accent, and two hand colors that exist as a functional exception (left/right hand distinction is a product requirement). Every meaning carried by color is also carried by a letter, icon or pattern.
 
 ### Light
-- **Paper Canvas** (#FAFAF8) — app background
+- **Paper Canvas** (#F7F5F0) — app background
 - **Pure Surface** (#FFFFFF) — cards, panels, sheet-music area, piano roll background
-- **Soft Stone** (#F2F1EE) — secondary areas, inactive segments, transport bar background
-- **Charcoal Ink** (#1A1A1C) — body text and all notation symbols. Never pure black
-- **Muted Graphite** (#6B6B70) — secondary text, metadata, captions
-- **Hairline** (#E3E2DE) — 1px dividers and card borders
-- **Quiet Indigo accent** (#4057D6) — the only accent: current position, playback cursor, current measure highlight, primary buttons, focus rings, selected tab
+- **Soft Stone** (#EFEEE9) — secondary areas, inactive segments, transport bar background
+- **Charcoal Ink** (#141820) — body text and all notation symbols. Never pure black
+- **Muted Graphite** (#586170) — secondary text, metadata, captions
+- **Hairline** (#D8DCE2) — 1px dividers and card borders
+- **Quiet Indigo accent** (#1459CF) — the only accent: current position, playback cursor, current measure highlight, primary buttons, focus rings, selected tab
 - **Right-Hand Blue** (#2F6FDB) — right-hand notes in the roll, right-hand fingering, "R" labels. White finger numbers on it
 - **Left-Hand Orange** (#C96A14) — left-hand notes in the roll, left-hand fingering, "L" labels. Charcoal Ink finger numbers on it. For small left-hand text on white use **Left-Hand Orange Text** (#A85A10)
 - **Correct Green** (#2A7F4F) — correct answers, always with a ✓ icon
-- **Error Red** (#C8433A) — wrong answers, always with a ✕ icon
+- **Error Red** (#BF3D35) — wrong answers, always with a ✕ icon
 - **Review Ochre** (#8A6A00) — fingering that needs review, always with a `?` mark
 
 ### Dark
-- Canvas #121214 · Surface #1B1B1E · Surface-2 #232327 · Ink #ECECEA · Muted #9A9AA0 · Hairline #2E2E33
-- Accent #8C9BFF (dark text #121214 on accent buttons) · Right hand #6FA3FF · Left hand #FFB066 · Correct #5CC48A · Error #FF7A70 · Review #E6C04A
+- Canvas #0D1015 · Surface #171C24 · Surface-2 #212834 · Ink #F7F5F0 · Muted #ABB5C5 · Hairline #343D4A
+- Accent #6CA5FF (dark text #0D1015 on accent buttons) · Right hand #6FA3FF · Left hand #FFB066 · Correct #5CC48A · Error #FF7A70 · Review #E6C04A
 - Depth in dark mode is expressed by surface steps, not shadows.
 
 ### Color rules
