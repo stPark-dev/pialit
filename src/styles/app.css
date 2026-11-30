@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+/* dark: variant = .dark class on an ancestor */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Raw palette — read by Canvas/SVG renderers via getComputedStyle */
+:root {
+  --bg: #FAFAF8;
+  --surface: #FFFFFF;
+  --surface-2: #F2F1EE;
+  --ink: #1A1A1C;
+  --ink-muted: #6B6B70;
+  --line: #E3E2DE;
+  --accent: #4057D6;
+  --on-accent: #FFFFFF;
+  --hand-rh: #2F6FDB;
+  --on-hand-rh: #FFFFFF;
+  --hand-lh: #C96A14;
+  --on-hand-lh: #1A1A1C;
+  --hand-lh-ink: #A85A10;
+  --ok: #2A7F4F;
+  --err: #C8433A;
+  --review: #8A6A00;
+  --shadow-card: 0 1px 2px rgb(26 26 28 / 0.06);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --bg: #121214;
+    --surface: #1B1B1E;
+    --surface-2: #232327;
+    --ink: #ECECEA;
+    --ink-muted: #9A9AA0;
+    --line: #2E2E33;
+    --accent: #8C9BFF;
+    --on-accent: #121214;
+    --hand-rh: #6FA3FF;
+    --on-hand-rh: #121214;
+    --hand-lh: #FFB066;
+    --on-hand-lh: #121214;
+    --hand-lh-ink: #FFB066;
+    --ok: #5CC48A;
+    --err: #FF7A70;
+    --review: #E6C04A;
+    --shadow-card: none;
+    color-scheme: dark;
+  }
+}
+
+:root.dark {
+  --bg: #121214;
+  --surface: #1B1B1E;
+  --surface-2: #232327;
+  --ink: #ECECEA;
+  --ink-muted: #9A9AA0;
+  --line: #2E2E33;
+  --accent: #8C9BFF;
+  --on-accent: #121214;
+  --hand-rh: #6FA3FF;
+  --on-hand-rh: #121214;
+  --hand-lh: #FFB066;
+  --on-hand-lh: #121214;
+  --hand-lh-ink: #FFB066;
+  --ok: #5CC48A;
+  --err: #FF7A70;
+  --review: #E6C04A;
+  --shadow-card: none;
+  color-scheme: dark;
+}
+
+/* Tailwind utilities: bg-bg, bg-surface, text-ink, text-ink-muted, border-line,
+   bg-accent, text-on-accent, bg-hand-rh, text-hand-lh-ink, text-ok, ... */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-hand-rh: var(--hand-rh);
+  --color-on-hand-rh: var(--on-hand-rh);
+  --color-hand-lh: var(--hand-lh);
+  --color-on-hand-lh: var(--on-hand-lh);
+  --color-hand-lh-ink: var(--hand-lh-ink);
+  --color-ok: var(--ok);
+  --color-err: var(--err);
+  --color-review: var(--review);
+  --shadow-card: var(--shadow-card);
+}
+
+@theme {
+  --font-sans: "Pretendard Variable", Pretendard, system-ui, "Noto Sans KR", sans-serif;
+  --font-music: Bravura, serif;
+
+  --text-label: 13px;
+  --text-body: 15px;
+  --text-body--line-height: 1.5;
+  --text-title: 20px;
+  --text-screen: 24px;
+  --text-screen-lg: 28px;
+
+  --spacing: 0.25rem; /* 4px grid */
+
+  --radius-control: 8px; /* buttons, inputs */
+  --radius-card: 12px;
+  --radius-note: 3px;
+
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+html, body, #root { height: 100%; }
+body { margin: 0; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+}

@@ -1,0 +1,114 @@
+/** IndexedDB 악보함 저장소. 원본 파일은 바이트 그대로 `sources`에, 메타데이터는 `songs`에 저장. */
+import { normalizeTags, titleFromFileName, type LibraryRepository, type LibrarySong, type NewSongMeta, type SongPatch } from '../../core/library/library';
+
+const VERSION = 1;
+
+function req<T>(r: IDBRequest<T>): Promise<T> {
+  return new Promise((res, rej) => {
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error ?? new Error('IndexedDB 요청 실패'));
+  });
+}
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export class IdbLibrary implements LibraryRepository {
+  private dbp: Promise<IDBDatabase> | null = null;
+
+  constructor(private readonly name = 'piano-library') {}
+
+  private db(): Promise<IDBDatabase> {
+    this.dbp ??= new Promise((res, rej) => {
+      const open = indexedDB.open(this.name, VERSION);
+      open.onupgradeneeded = () => {
+        const db = open.result;
+        if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('sources')) db.createObjectStore('sources');
+      };
+      open.onsuccess = () => res(open.result);
+      open.onerror = () => rej(open.error ?? new Error('악보함 데이터베이스를 열 수 없습니다'));
+    });
+    return this.dbp;
+  }
+
+  private async tx(mode: IDBTransactionMode) {
+    const db = await this.db();
+    const t = db.transaction(['songs', 'sources'], mode);
+    const done = new Promise<void>((res, rej) => {
+      t.oncomplete = () => res();
+      t.onerror = () => rej(t.error ?? new Error('악보함 저장 실패'));
+      t.onabort = () => rej(t.error ?? new Error('악보함 저장이 취소되었습니다'));
+    });
+    return { songs: t.objectStore('songs'), sources: t.objectStore('sources'), done };
+  }
+
+  async addFile(fileName: string, bytes: Uint8Array, meta: NewSongMeta): Promise<LibrarySong> {
+    const hash = await sha256Hex(bytes);
+    const id = `s-${hash.slice(0, 20)}`;
+    const t = await this.tx('readwrite');
+    const existing = (await req(t.songs.get(id))) as LibrarySong | undefined;
+    if (existing) {
+      await t.done;
+      return existing;
+    }
+    const song: LibrarySong = {
+      id,
+      title: meta.title.trim() || titleFromFileName(fileName),
+      ...(meta.composer ? { composer: meta.composer.trim() } : {}),
+      format: meta.format,
+      fileName,
+      sourceHash: hash,
+      sizeBytes: bytes.byteLength,
+      ...(meta.durationSec !== undefined ? { durationSec: meta.durationSec } : {}),
+      addedAt: Date.now(),
+      favorite: false,
+      tags: [],
+    };
+    t.songs.put(song);
+    t.sources.put(bytes.slice(), id);
+    await t.done;
+    return song;
+  }
+
+  async list(): Promise<LibrarySong[]> {
+    const t = await this.tx('readonly');
+    const all = (await req(t.songs.getAll())) as LibrarySong[];
+    await t.done;
+    return all.sort((a, b) => (b.lastOpenedAt ?? b.addedAt) - (a.lastOpenedAt ?? a.addedAt));
+  }
+
+  async getSource(id: string): Promise<Uint8Array | null> {
+    const t = await this.tx('readonly');
+    const v = (await req(t.sources.get(id))) as Uint8Array | undefined;
+    await t.done;
+    return v ? new Uint8Array(v) : null;
+  }
+
+  async update(id: string, patch: SongPatch): Promise<LibrarySong> {
+    const t = await this.tx('readwrite');
+    const cur = (await req(t.songs.get(id))) as LibrarySong | undefined;
+    if (!cur) {
+      await t.done;
+      throw new Error('악보함에서 곡을 찾을 수 없습니다');
+    }
+    const next: LibrarySong = {
+      ...cur,
+      ...patch,
+      ...(patch.title !== undefined ? { title: patch.title.trim() || cur.title } : {}),
+      ...(patch.tags ? { tags: normalizeTags(patch.tags) } : {}),
+    };
+    t.songs.put(next);
+    await t.done;
+    return next;
+  }
+
+  async remove(id: string): Promise<void> {
+    const t = await this.tx('readwrite');
+    t.songs.delete(id);
+    t.sources.delete(id);
+    await t.done;
+  }
+}
