@@ -41,7 +41,7 @@ describe('리뷰 HIGH-1: 지속음 위의 움직이는 성부', () => {
 });
 
 describe('리뷰 HIGH-2: 표시용 운지 정보', () => {
-  const fing = { fingers: { a: 1, b: 2, c: 3 } as const, unsupported: ['d'], needsReview: ['b'], infeasible: ['c'], fromScore: [] };
+  const fing = { fingers: { a: 1, b: 2, c: 3 } as const, unsupported: ['d'], needsReview: ['b'], infeasible: ['c'], fromScore: [], fromUser: [], confidence: {}, alternatives: {} };
   it('확정 추천 / 검토 필요 / 불가능 / 미지원 구분', () => {
     expect(fingerDisplay(fing, 'a')).toEqual({ finger: 1, review: false });
     expect(fingerDisplay(fing, 'b')).toEqual({ finger: 2, review: true });

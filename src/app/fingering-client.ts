@@ -10,7 +10,11 @@ export interface FingeringJob {
 }
 
 /** 운지 계산을 Web Worker에서 실행 (FNG-14) */
-export function computeFingering(notes: readonly SongNote[], scoreFingers: Readonly<Record<string, Finger>> = {}): FingeringJob {
+export function computeFingering(
+  notes: readonly SongNote[],
+  scoreFingers: Readonly<Record<string, Finger>> = {},
+  userFingers: Readonly<Record<string, Finger>> = {},
+): FingeringJob {
   const w = new Worker(new URL('../workers/fingering.worker.ts', import.meta.url), { type: 'module' });
   const promise = new Promise<SongFingering>((resolve, reject) => {
     w.onmessage = (e: MessageEvent<{ ok: boolean; result?: SongFingering; error?: string }>) => {
@@ -23,6 +27,6 @@ export function computeFingering(notes: readonly SongNote[], scoreFingers: Reado
       reject(new Error(`운지 계산 Worker 오류: ${e.message}`));
     };
   });
-  w.postMessage({ notes, params: DEFAULT_PARAMS, scoreFingers });
+  w.postMessage({ notes, params: DEFAULT_PARAMS, scoreFingers, userFingers });
   return { promise, cancel: () => w.terminate() };
 }

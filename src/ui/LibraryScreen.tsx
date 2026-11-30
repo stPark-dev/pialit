@@ -104,7 +104,8 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
                   aria-label={`${s.title} 삭제`}
                   onClick={() => {
                     if (window.confirm(`'${s.title}'을(를) 악보함에서 삭제할까요? 저장된 원본 파일도 함께 삭제됩니다.`)) {
-                      void act(session.library.remove(s.id));
+                      // 대기 중인 수정 저장이 끝난 뒤 지워야 지운 곡의 수정이 다시 생기지 않는다 (리뷰 M4)
+                      void act(session.whenEditsSaved().then(() => session.library.remove(s.id)));
                     }
                   }}
                 >

@@ -1,7 +1,9 @@
 /** IndexedDB 악보함 저장소. 원본 파일은 바이트 그대로 `sources`에, 메타데이터는 `songs`에 저장. */
+import { isUserEdits, type UserEdits } from '../../core/editing/edits';
 import { normalizeTags, titleFromFileName, type LibraryRepository, type LibrarySong, type NewSongMeta, type SongPatch } from '../../core/library/library';
 
-const VERSION = 1;
+/** v1: songs, sources / v2: edits(사용자 수정 레이어) */
+const VERSION = 2;
 
 function req<T>(r: IDBRequest<T>): Promise<T> {
   return new Promise((res, rej) => {
@@ -23,10 +25,13 @@ export class IdbLibrary implements LibraryRepository {
   private db(): Promise<IDBDatabase> {
     this.dbp ??= new Promise((res, rej) => {
       const open = indexedDB.open(this.name, VERSION);
-      open.onupgradeneeded = () => {
+      open.onupgradeneeded = (ev) => {
         const db = open.result;
-        if (!db.objectStoreNames.contains('songs')) db.createObjectStore('songs', { keyPath: 'id' });
-        if (!db.objectStoreNames.contains('sources')) db.createObjectStore('sources');
+        if (ev.oldVersion < 1) {
+          db.createObjectStore('songs', { keyPath: 'id' });
+          db.createObjectStore('sources');
+        }
+        if (ev.oldVersion < 2) db.createObjectStore('edits', { keyPath: 'songId' });
       };
       open.onsuccess = () => {
         open.result.onversionchange = () => {
@@ -46,13 +51,13 @@ export class IdbLibrary implements LibraryRepository {
 
   private async tx(mode: IDBTransactionMode) {
     const db = await this.db();
-    const t = db.transaction(['songs', 'sources'], mode);
+    const t = db.transaction(['songs', 'sources', 'edits'], mode);
     const done = new Promise<void>((res, rej) => {
       t.oncomplete = () => res();
       t.onerror = () => rej(t.error ?? new Error('악보함 저장 실패'));
       t.onabort = () => rej(t.error ?? new Error('악보함 저장이 취소되었습니다'));
     });
-    return { songs: t.objectStore('songs'), sources: t.objectStore('sources'), done };
+    return { songs: t.objectStore('songs'), sources: t.objectStore('sources'), edits: t.objectStore('edits'), done };
   }
 
   async addFile(fileName: string, bytes: Uint8Array, meta: NewSongMeta): Promise<LibrarySong> {
@@ -116,19 +121,22 @@ export class IdbLibrary implements LibraryRepository {
   }
 
   /** 백업 복원: 한 트랜잭션에서 모두 지우고 다시 채운다. id·해시는 원본 바이트로 다시 계산 */
-  async replaceAll(entries: readonly { song: LibrarySong; bytes: Uint8Array }[]): Promise<void> {
+  async replaceAll(entries: readonly { song: LibrarySong; bytes: Uint8Array; edits?: UserEdits }[]): Promise<void> {
     const prepared = await Promise.all(
-      entries.map(async ({ song, bytes }) => {
+      entries.map(async ({ song, bytes, edits }) => {
         const hash = await sha256Hex(bytes);
-        return { song: { ...song, id: `s-${hash.slice(0, 20)}`, sourceHash: hash, sizeBytes: bytes.byteLength }, bytes };
+        const id = `s-${hash.slice(0, 20)}`;
+        return { song: { ...song, id, sourceHash: hash, sizeBytes: bytes.byteLength }, bytes, edits: edits ? { ...edits, songId: id, basedOnSourceHash: hash } : undefined };
       }),
     );
     const t = await this.tx('readwrite');
     t.songs.clear();
     t.sources.clear();
-    for (const { song, bytes } of prepared) {
+    t.edits.clear();
+    for (const { song, bytes, edits } of prepared) {
       t.songs.put(song);
       t.sources.put(bytes, song.id);
+      if (edits) t.edits.put(edits);
     }
     await t.done;
   }
@@ -138,6 +146,20 @@ export class IdbLibrary implements LibraryRepository {
     const t = await this.tx('readwrite');
     t.songs.clear();
     t.sources.clear();
+    t.edits.clear();
+    await t.done;
+  }
+
+  async getEdits(songId: string): Promise<UserEdits | null> {
+    const t = await this.tx('readonly');
+    const v = await req(t.edits.get(songId));
+    await t.done;
+    return isUserEdits(v) ? v : null; // 손상된 기록은 무시
+  }
+
+  async putEdits(edits: UserEdits): Promise<void> {
+    const t = await this.tx('readwrite');
+    t.edits.put(edits);
     await t.done;
   }
 
@@ -145,6 +167,7 @@ export class IdbLibrary implements LibraryRepository {
     const t = await this.tx('readwrite');
     t.songs.delete(id);
     t.sources.delete(id);
+    t.edits.delete(id);
     await t.done;
   }
 }

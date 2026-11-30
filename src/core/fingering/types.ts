@@ -61,4 +61,16 @@ export interface FingeringResult {
   /** 연주는 가능하지만 사람이 확인해야 할 음 id (빠른 도약 등) */
   readonly needsReview: readonly string[];
   readonly totalCost: number;
+  /** 0~1: 주변을 고정했을 때 이 손가락이 다른 선택지보다 얼마나 확실히 나은지 (고정한 음은 1) */
+  readonly confidence: Readonly<Record<string, number>>;
+  /** 다른 선택지 (최대 2개, 비용 차이 작은 순) */
+  readonly alternatives: Readonly<Record<string, readonly Alternative[]>>;
+}
+
+export interface Alternative {
+  readonly finger: Finger;
+  /** 추천 운지보다 늘어나는 비용 */
+  readonly deltaCost: number;
+  /** 사람이 읽을 이유 (예: "엄지가 검은 건반") */
+  readonly reasons: readonly string[];
 }

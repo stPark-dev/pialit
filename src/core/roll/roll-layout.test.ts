@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rollRects } from './roll-layout';
+import { hitRollRect, rollRects } from './roll-layout';
 import { keyboardLayout, keyRect } from '../keyboard/layout';
 import type { SongNote } from '../model/song';
 
@@ -40,5 +40,21 @@ describe('rollRects + NoteTimeIndex', () => {
     const a = rollRects(notes, layout, 10, { heightPx: 400, pxPerSec: 100 }).map((r) => r.id);
     const b = rollRects(new NoteTimeIndex(notes), layout, 10, { heightPx: 400, pxPerSec: 100 }).map((r) => r.id);
     expect(b).toEqual(a);
+  });
+});
+
+describe('hitRollRect (LIB-08: 롤에서 음 선택)', () => {
+  it('점이 들어간 사각형의 음, 없으면 null', () => {
+    const rects = rollRects([n('a', 60, 0, 1), n('b', 64, 0, 1)], layout, 0, { heightPx: 400, pxPerSec: 100 });
+    const a = rects.find((r) => r.id === 'a')!;
+    expect(hitRollRect(rects, a.x + a.w / 2, a.y + a.h / 2)?.id).toBe('a');
+    expect(hitRollRect(rects, a.x + a.w / 2, a.y - 5)).toBeNull();
+  });
+  it('겹치면 폭이 좁은(검은 건반) 음 우선, 같으면 나중에 그린 음', () => {
+    const rects = rollRects([n('w', 60, 0, 1), n('k', 61, 0, 1)], layout, 0, { heightPx: 400, pxPerSec: 100 });
+    const k = rects.find((r) => r.id === 'k')!;
+    expect(hitRollRect(rects, k.x + 1, k.y + 10)?.id).toBe('k');
+    const twins = rollRects([n('x', 60, 0, 1), n('y', 60, 0, 1)], layout, 0, { heightPx: 400, pxPerSec: 100 });
+    expect(hitRollRect(twins, twins[0]!.x + 2, twins[0]!.y + 2)?.id).toBe('y');
   });
 });

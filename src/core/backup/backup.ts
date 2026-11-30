@@ -1,5 +1,6 @@
 /** 로컬 백업 형식 (DATA-07): 악보함(원본 파일 base64 포함) + 학습 기록 + 설정 + 레슨 진행 */
 import type { LibrarySong } from '../library/library';
+import { isUserEdits, type UserEdits } from '../editing/edits';
 import type { LearningSettings, PracticeLog, QuizEvent } from '../learning/learning';
 import type { ItemState } from '../quiz/scheduler';
 import type { LessonProgress } from '../lesson/types';
@@ -11,7 +12,7 @@ export interface BackupV1 {
   readonly app: 'pialit';
   readonly version: 1;
   readonly createdAt: number;
-  readonly library: readonly { readonly song: LibrarySong; readonly sourceBase64: string }[];
+  readonly library: readonly { readonly song: LibrarySong; readonly sourceBase64: string; readonly edits?: UserEdits }[];
   readonly learning: {
     readonly settings: LearningSettings;
     readonly items: readonly ItemState[];
@@ -58,7 +59,7 @@ export function parseBackup(text: string): ParseResult<BackupV1> {
     return { ok: false, error: '백업 파일의 구성이 올바르지 않습니다' };
   }
   for (const entry of v.library as unknown[]) {
-    if (!isObj(entry) || !isLibrarySong(entry.song) || typeof entry.sourceBase64 !== 'string') {
+    if (!isObj(entry) || !isLibrarySong(entry.song) || typeof entry.sourceBase64 !== 'string' || (entry.edits !== undefined && !isUserEdits(entry.edits))) {
       return { ok: false, error: '백업의 악보함 항목이 올바르지 않습니다' };
     }
     const b64 = entry.sourceBase64;

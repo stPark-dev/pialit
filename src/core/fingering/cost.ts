@@ -66,7 +66,7 @@ export const DEFAULT_PARAMS: FingeringParams = Object.freeze({
 });
 
 /** 두 손가락 사이의 부호 있는 거리와 해당 벌림 한계 (낮은 번호 손가락 기준) */
-function span(m1: number, f1: Finger, m2: number, f2: Finger, scale: number) {
+export function span(m1: number, f1: Finger, m2: number, f2: Finger, scale: number) {
   const [lo, hi, d] = f1 < f2 ? [f1, f2, m2 - m1] : [f2, f1, m1 - m2];
   const row = SPAN_TABLE[`${lo}-${hi}`]!;
   return {

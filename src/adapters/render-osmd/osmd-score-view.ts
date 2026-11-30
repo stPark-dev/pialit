@@ -3,6 +3,7 @@
  * - 음표 매핑: (마디, 보표, 절대 박 위치, MIDI = halfTone + 12) — Phase 0 S1에서 검증한 방식
  * - 손가락 번호: OSMD 자체 표시는 끄고, 우리 오버레이로 그린다 (원본·자동·검토 필요를 한 방식으로, 재렌더 없이 갱신)
  * - 커서: OSMD 커서를 박 위치에 맞춰 이동, followCursor로 자동 스크롤
+ * - 편집: 음표(또는 번호)를 누르면 onSelect(id), 선택한 음표는 테두리 상자로 표시
  */
 import { OpenSheetMusicDisplay, type VexFlowGraphicalNote } from 'opensheetmusicdisplay';
 import type { NotationScore } from '../../core/model/notation';
@@ -10,6 +11,8 @@ import type { NotationScore } from '../../core/model/notation';
 export interface FingerMark {
   readonly finger: number;
   readonly review: boolean;
+  /** score = 악보 원본, auto = 자동 추천, user = 내 수정 (범례와 같은 모양) */
+  readonly kind: 'score' | 'auto' | 'user';
 }
 
 export interface ScoreColors {
@@ -37,6 +40,11 @@ export class OsmdScoreView {
   private highlighted: SVGGElement[] = [];
   private highlightKey = '';
   private marks: ReadonlyMap<string, FingerMark> = new Map();
+  private elToId = new WeakMap<Element, string>();
+  private selectedId: string | null = null;
+  private readonly selectBox: HTMLDivElement;
+  /** 음표를 눌렀을 때 (편집 선택) */
+  onSelect: ((id: string | null) => void) | null = null;
   /** 렌더된 음표 중 우리 모델과 매칭되지 않은 우리 쪽 id (0이어야 정상) */
   unmatched: string[] = [];
 
@@ -48,8 +56,46 @@ export class OsmdScoreView {
     this.host = document.createElement('div');
     this.overlay = document.createElement('div');
     this.overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
-    this.container.append(this.host, this.overlay);
+    this.selectBox = document.createElement('div');
+    this.selectBox.dataset.testid = 'sheet-selected';
+    this.container.append(this.host, this.overlay, this.selectBox);
+    this.container.addEventListener('click', this.onClick);
     this.osmd = this.create();
+  }
+
+  private readonly onClick = (e: MouseEvent) => {
+    let el = e.target instanceof Element ? e.target : null;
+    while (el && el !== this.container) {
+      const id = (el instanceof HTMLElement && el.dataset.noteId) || this.elToId.get(el);
+      if (id) {
+        this.onSelect?.(id);
+        return;
+      }
+      el = el.parentElement;
+    }
+    this.onSelect?.(null); // 빈 곳을 누르면 선택 해제 (롤과 같게)
+  };
+
+  /** 편집 대상 음표 표시 (null이면 숨김) */
+  setSelected(id: string | null): void {
+    this.selectedId = id;
+    this.drawSelected();
+  }
+
+  private drawSelected(): void {
+    const el = this.selectedId ? this.idToEl.get(this.selectedId) : undefined;
+    if (!el) {
+      this.selectBox.style.display = 'none';
+      this.selectBox.dataset.noteId = '';
+      return;
+    }
+    const base = this.container.getBoundingClientRect();
+    const r = (el.querySelector('.vf-notehead') ?? el).getBoundingClientRect();
+    this.selectBox.dataset.noteId = this.selectedId!;
+    this.selectBox.style.cssText =
+      `position:absolute;pointer-events:none;border:2px solid ${this.colors.accent};border-radius:4px;` +
+      `left:${r.left - base.left + this.container.scrollLeft - 4}px;top:${r.top - base.top + this.container.scrollTop - 4}px;` +
+      `width:${r.width + 8}px;height:${r.height + 8}px;`;
   }
 
   private create(): OpenSheetMusicDisplay {
@@ -82,6 +128,7 @@ export class OsmdScoreView {
     this.buildCursor();
     this.highlightKey = '';
     this.drawMarks();
+    this.drawSelected();
   }
 
   setColors(colors: ScoreColors, score: NotationScore): void {
@@ -104,6 +151,7 @@ export class OsmdScoreView {
       this.idToStaff.set(n.id, n.staff);
     }
     this.idToEl = new Map();
+    this.elToId = new WeakMap();
     this.mappedGrace = 0;
     this.osmd.GraphicSheet.MeasureList.forEach((staves, m) =>
       staves.forEach((gm, s) =>
@@ -115,7 +163,11 @@ export class OsmdScoreView {
               if (gn.sourceNote.isRest() || gn.sourceNote.IsGraceNote) return;
               const id = byKey.get(key(m, s + 1, rel, gn.sourceNote.halfTone + 12))?.shift();
               const el = id ? (gn as VexFlowGraphicalNote).getSVGGElement() : null;
-              if (id && el) this.idToEl.set(id, el);
+              if (id && el) {
+                this.idToEl.set(id, el);
+                this.elToId.set(el, id);
+                el.style.cursor = 'pointer';
+              }
             }),
           );
         }),
@@ -215,17 +267,23 @@ export class OsmdScoreView {
       span.textContent = m.review ? `${m.finger}?` : String(m.finger);
       span.dataset.noteId = id;
       span.dataset.review = m.review ? '1' : '';
+      span.dataset.kind = m.kind;
+      // 원본 = 굵게, 추천 = 보통, 내 수정 = 강조색 + 실선 밑줄, 확인 필요 = "n?" + 점선 밑줄
+      const color = m.kind === 'user' ? this.colors.accent : m.review ? this.colors.review : this.colors.ink;
+      const deco = m.kind === 'user' ? 'text-decoration:underline solid;' : m.review ? 'text-decoration:underline dashed;' : '';
       span.style.cssText =
         `position:absolute;left:${r.left - base.left + this.container.scrollLeft + r.width / 2}px;` +
         `top:${(above ? r.top - 16 : r.bottom + 2) - base.top + this.container.scrollTop}px;transform:translateX(-50%);` +
-        `font:600 12px Pretendard,system-ui,sans-serif;color:${m.review ? this.colors.review : this.colors.ink};` +
-        (m.review ? 'text-decoration:underline dashed;' : '');
+        `font:${m.kind === 'auto' ? 500 : 700} 12px Pretendard,system-ui,sans-serif;color:${color};${deco}` +
+        'pointer-events:auto;cursor:pointer;padding:0 3px;';
       frag.append(span);
     }
     this.overlay.append(frag);
   }
 
   dispose(): void {
+    this.container.removeEventListener('click', this.onClick);
+    this.selectBox.remove();
     this.osmd.clear();
     this.host.remove();
     this.overlay.remove();

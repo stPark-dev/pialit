@@ -5,7 +5,7 @@
  * 임의 번호를 넣지 않는다.
  */
 import { recommendFingering } from './engine';
-import type { Finger, FingeringParams, Hand } from './types';
+import type { Alternative, Finger, FingeringParams, Hand } from './types';
 import type { SongNote } from '../model/song';
 import { NoteTimeIndex } from '../model/time-index';
 
@@ -21,6 +21,10 @@ export interface SongFingering {
   readonly infeasible: readonly string[];
   /** 악보에 원래 적혀 있던 번호 (FNG-06) */
   readonly fromScore: readonly string[];
+  /** 사용자가 고정한 번호 (FNG-05, 07) */
+  readonly fromUser: readonly string[];
+  readonly confidence: Readonly<Record<string, number>>;
+  readonly alternatives: Readonly<Record<string, readonly Alternative[]>>;
 }
 
 const outer = (hand: Hand, a: SongNote, b: SongNote) => (hand === 'R' ? b.midi > a.midi : b.midi < a.midi);
@@ -55,21 +59,27 @@ export function fingerSong(
   notes: readonly SongNote[],
   params: FingeringParams,
   scoreFingers: Readonly<Record<string, Finger>> = {},
+  userFingers: Readonly<Record<string, Finger>> = {},
 ): SongFingering {
   const fingers: Record<string, Finger> = {};
   const unsupported: string[] = [];
-  const fromScore = notes.filter((n) => scoreFingers[n.id]).map((n) => n.id);
+  const confidence: Record<string, number> = {};
+  const alternatives: Record<string, readonly Alternative[]> = {};
+  const fromUser = notes.filter((n) => userFingers[n.id]).map((n) => n.id);
+  const fromScore = notes.filter((n) => scoreFingers[n.id] && !userFingers[n.id]).map((n) => n.id);
+  // 사용자 고정 > 악보 원래 번호
+  const fixed: Record<string, Finger> = { ...scoreFingers, ...userFingers };
   const needsReview = new Set<string>();
   const infeasible: string[] = [];
   for (const hand of ['R', 'L'] as const) {
     const { line, rest } = melodyLine(notes, hand);
     for (const n of rest) {
-      const sf = scoreFingers[n.id];
+      const sf = fixed[n.id];
       if (sf) fingers[n.id] = sf;
       else unsupported.push(n.id);
     }
     if (line.length === 0) continue;
-    const constraints = Object.fromEntries(line.filter((n) => scoreFingers[n.id]).map((n) => [n.id, scoreFingers[n.id]!]));
+    const constraints = Object.fromEntries(line.filter((n) => fixed[n.id]).map((n) => [n.id, fixed[n.id]!]));
     const res = recommendFingering({
       hand,
       notes: line.map((n) => ({ id: n.id, midi: n.midi, onSec: n.onSec, offSec: Math.max(n.onSec, n.offSec) })),
@@ -77,6 +87,8 @@ export function fingerSong(
       params,
     });
     Object.assign(fingers, res.fingers);
+    Object.assign(confidence, res.confidence);
+    Object.assign(alternatives, res.alternatives);
     res.needsReview.forEach((id) => needsReview.add(id));
     infeasible.push(...res.infeasible);
     const restIdx = new NoteTimeIndex(rest);
@@ -85,10 +97,10 @@ export function fingerSong(
         .overlapping(n.onSec, n.offSec)
         .some((u) => u.onSec < n.offSec - LEGATO_OVERLAP_SEC && u.offSec - LEGATO_OVERLAP_SEC > n.onSec);
       // 악보에 원래 적힌 번호는 의심하지 않는다
-      if (overlap && !scoreFingers[n.id]) needsReview.add(n.id);
+      if (overlap && !fixed[n.id]) needsReview.add(n.id);
     }
   }
-  return { fingers, unsupported, needsReview: [...needsReview], infeasible, fromScore };
+  return { fingers, unsupported, needsReview: [...needsReview].filter((id) => !userFingers[id]), infeasible, fromScore, fromUser, confidence, alternatives };
 }
 
 /** 화면 표시용: 추천 번호와 검토 필요 여부. 운지가 없는 음(미지원)은 null */

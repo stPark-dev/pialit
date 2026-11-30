@@ -18,6 +18,8 @@ import { PracticeCoach, type CoachView, type PracticeMode } from './practice-coa
 import { metronomeClicks } from '../core/practice/metronome';
 import { measureAt } from '../core/model/measures';
 import type { LearningRepository } from '../core/learning/learning';
+import { clearFinger, clearHands, clearRange, emptyEdits, lockedFingers, setFinger, setHand, withHandOverrides, type UserEdits } from '../core/editing/edits';
+import { writeFingerings } from '../adapters/musicxml/write-fingering';
 
 export type PracticeView = 'roll' | 'sheet' | 'split';
 
@@ -43,12 +45,17 @@ export interface SessionSnapshot {
   /** 연습 모드에서 다른 손을 반주로 들려줄지 (PRC-53) */
   readonly accompaniment: boolean;
   readonly practice: CoachView;
+  /** 사용자 수정(번호 고정·손 바꾸기). 곡이 없으면 null */
+  readonly edits: UserEdits | null;
+  /** 편집 대상으로 선택한 음 */
+  readonly selectedId: string | null;
 }
 
 const INITIAL: SessionSnapshot = {
   title: null, format: null, notation: null, librarySongId: null, view: 'roll', song: null, fingering: null, fingeringState: 'idle', status: 'stopped', tempoScale: 1,
   hands: { L: true, R: true }, showFingering: true, audioState: 'idle', warnings: [], error: null,
   mode: 'listen', metronome: false, loop: null, accompaniment: true, practice: { stats: null, waitingFor: new Set(), lastWrong: null },
+  edits: null, selectedId: null,
 };
 
 export class PracticeSession {
@@ -65,6 +72,13 @@ export class PracticeSession {
   private readonly coach: PracticeCoach;
   private loopA: number | null = null;
   private wrongTimer: ReturnType<typeof setTimeout> | null = null;
+  /** 손 수정 전 원래 곡 / 악보 원본 번호 */
+  private baseSong: Song | null = null;
+  private scoreFingers: Readonly<Record<string, Finger>> = {};
+  /** 악보 음표 id(붙임줄 뒤쪽 음표 포함) → 곡의 음 id / 이전·다음 이동 순서 */
+  private memberToSong = new Map<string, string>();
+  private noteOrder: string[] = [];
+  private editsSaving: Promise<void> = Promise.resolve();
 
   constructor(readonly library: LibraryRepository = new IdbLibrary(), learning: Pick<LearningRepository, 'addPracticeLog'> | null = null) {
     this.coach = new PracticeCoach(learning);
@@ -167,10 +181,16 @@ export class PracticeSession {
       this.set({ error: '악보함에서 곡을 찾을 수 없습니다' });
       return;
     }
-    await this.openBytes(gen, entry.fileName, entry.format, bytes, id);
+    await this.openBytes(gen, entry.fileName, entry.format, bytes, { id, sourceHash: entry.sourceHash });
   }
 
-  private async openBytes(gen: number, fileName: string, format: SongFormat, bytes: Uint8Array, libraryId: string | null): Promise<void> {
+  private async openBytes(
+    gen: number,
+    fileName: string,
+    format: SongFormat,
+    bytes: Uint8Array,
+    stored: { readonly id: string; readonly sourceHash: string } | null,
+  ): Promise<void> {
     let song: Song;
     let notation: MusicXmlParseValue | null = null;
     let warnings: readonly string[];
@@ -199,29 +219,35 @@ export class PracticeSession {
       return this.set({ error: '곡의 시간 정보가 올바르지 않아 열 수 없습니다' });
     }
 
-    let librarySongId = libraryId;
-    if (!librarySongId) {
+    let saved = stored;
+    if (!saved) {
       try {
-        librarySongId = (await this.library.addFile(fileName, bytes, { title, composer, format, durationSec })).id;
+        const added = await this.library.addFile(fileName, bytes, { title, composer, format, durationSec });
+        saved = { id: added.id, sourceHash: added.sourceHash };
       } catch (e) {
         warnings = [...warnings, `악보함에 저장하지 못했습니다: ${e instanceof Error ? e.message : String(e)}`];
       }
     }
-    if (librarySongId) {
+    let edits: UserEdits | null = null;
+    if (saved) {
       // 최근 연 날짜 기록 실패는 연습에 지장이 없으므로 조용히 넘어간다
-      await this.library.update(librarySongId, { lastOpenedAt: Date.now() }).catch(() => undefined);
+      await this.library.update(saved.id, { lastOpenedAt: Date.now() }).catch(() => undefined);
+      await this.editsSaving; // 대기 중인 저장이 끝난 뒤 읽어야 마지막 수정이 보인다 (리뷰 M4)
+      edits = await this.library.getEdits(saved.id).catch(() => null);
+      if (edits && edits.basedOnSourceHash !== saved.sourceHash) edits = null; // 다른 원본 기준 수정은 쓰지 않음
     }
     if (gen !== this.openGen) return;
+    edits ??= emptyEdits(saved?.id ?? '', saved?.sourceHash ?? '', Date.now());
 
     this.stop();
-    this.fingeringJob?.cancel();
-    this.transport = new Transport(song.notes, song.tempoMap, this.audio);
-    this.transport.setTempoScale(this.snap.tempoScale);
-    this.transport.setClicks(metronomeClicks(song.measures));
-    this.transport.setMetronome(this.snap.metronome);
+    this.baseSong = song;
+    this.memberToSong = new Map(song.notes.flatMap((n) => (n.memberIds ?? [n.id]).map((m) => [m, n.id] as const)));
+    this.noteOrder = [...song.notes].sort((a, b) => a.beat - b.beat || a.midi - b.midi).map((n) => n.id);
+    const effective = withHandOverrides(song, edits);
+    this.buildTransport(effective);
     this.loopA = null;
     this.set({
-      title, format, notation, librarySongId, song, warnings,
+      title, format, notation, librarySongId: saved?.id ?? null, song: effective, warnings, edits, selectedId: null,
       view: notation ? 'split' : 'roll',
       fingering: null, fingeringState: 'computing', error: null, status: 'stopped', loop: null,
     });
@@ -229,13 +255,150 @@ export class PracticeSession {
 
     const scoreFingers: Record<string, Finger> = {};
     for (const n of notation?.score.notes ?? []) if (n.sourceFingering) scoreFingers[n.id] = n.sourceFingering;
-    const job = computeFingering(song.notes, scoreFingers);
-    this.fingeringJob = job;
+    this.scoreFingers = scoreFingers;
     // 운지는 기다리지 않는다: 곡이 준비되면 바로 연습 화면으로 (리뷰 높음-4)
+    this.recompute();
+  }
+
+  private buildTransport(song: Song): void {
+    this.transport = new Transport(song.notes, song.tempoMap, this.audio);
+    this.transport.setTempoScale(this.snap.tempoScale);
+    this.transport.setClicks(metronomeClicks(song.measures));
+    this.transport.setMetronome(this.snap.metronome);
+    this.transport.setLoop(this.snap.loop);
+  }
+
+  /** 현재 곡·수정 기준으로 운지 다시 계산 (이전 계산은 취소, 계산 중에도 이전 결과는 그대로 표시) */
+  private recompute(): void {
+    const song = this.snap.song;
+    if (!song) return;
+    this.fingeringJob?.cancel();
+    const gen = this.openGen;
+    const job = computeFingering(song.notes, this.scoreFingers, lockedFingers(this.snap.edits));
+    this.fingeringJob = job;
+    this.set({ fingeringState: 'computing' });
     job.promise.then(
-      (fingering) => gen === this.openGen && this.set({ fingering, fingeringState: 'ready' }),
-      (e: unknown) => gen === this.openGen && this.set({ fingeringState: 'error', error: e instanceof Error ? e.message : String(e) }),
+      (fingering) => gen === this.openGen && job === this.fingeringJob && this.set({ fingering, fingeringState: 'ready' }),
+      (e: unknown) => gen === this.openGen && job === this.fingeringJob && this.set({ fingeringState: 'error', error: e instanceof Error ? e.message : String(e) }),
     );
+  }
+
+  // ── 운지 편집 (LIB-08·09, FNG-05·07·08) ─────────────────────────────
+
+  /** 음 선택. 붙임줄 뒤쪽 음표 id는 곡의 그 음(첫 음표 id)으로 바꾼다 (리뷰 M1) */
+  select(id: string | null): void {
+    if (id === null) return this.set({ selectedId: null });
+    const songId = this.memberToSong.get(id);
+    if (songId) this.set({ selectedId: songId });
+  }
+
+  /** 이전·다음 음 선택 (시간 순, 같은 시각은 낮은 음부터). 선택이 없으면 첫 음 */
+  selectAdjacent(delta: 1 | -1): void {
+    const order = this.noteOrder;
+    if (!order.length) return;
+    const i = this.snap.selectedId ? order.indexOf(this.snap.selectedId) : -1;
+    const next = i < 0 ? 0 : Math.max(0, Math.min(order.length - 1, i + delta));
+    this.set({ selectedId: order[next]! });
+  }
+
+  private hasNote(id: string): boolean {
+    return this.memberToSong.get(id) === id;
+  }
+
+  setFinger(id: string, finger: Finger): void {
+    const e = this.snap.edits;
+    if (!e || !this.hasNote(id)) return;
+    this.applyEdits(setFinger(e, id, finger, Date.now()), false);
+  }
+
+  clearFinger(id: string): void {
+    const e = this.snap.edits;
+    if (!e || !(id in e.fingering)) return;
+    this.applyEdits(clearFinger(e, id, Date.now()), false);
+  }
+
+  /** 손 바꾸기: 원래 손과 같으면 수정 기록을 지운다 */
+  setHand(ids: readonly string[], hand: Hand): void {
+    const e = this.snap.edits;
+    const base = this.baseSong;
+    if (!e || !base) return;
+    const known = new Map(base.notes.map((n) => [n.id, n.hand]));
+    const valid = ids.filter((id) => known.has(id));
+    if (valid.length === 0) return;
+    const now = Date.now();
+    const back = valid.filter((id) => known.get(id) === hand);
+    this.applyEdits(setHand(clearHands(e, back, now), valid.filter((id) => known.get(id) !== hand), hand, now), true);
+  }
+
+  /** 이 마디의 내 수정(번호·손)을 지우고 다시 계산 */
+  recomputeMeasure(measureIndex: number): void {
+    const e = this.snap.edits;
+    const base = this.baseSong;
+    const m = base?.measures[measureIndex];
+    if (!e || !base || !m) return;
+    const ids = base.notes.filter((n) => n.beat >= m.startBeat - 1e-9 && n.beat < m.startBeat + m.lengthBeats - 1e-9).map((n) => n.id);
+    const handChanged = ids.some((id) => id in e.hand);
+    this.applyEdits(clearRange(e, ids, Date.now()), handChanged);
+  }
+
+  /** 내 수정 전부 되돌리기 */
+  resetEdits(): void {
+    const e = this.snap.edits;
+    if (!e) return;
+    this.applyEdits({ ...e, fingering: {}, hand: {}, updatedAt: Date.now() }, Object.keys(e.hand).length > 0);
+  }
+
+  private applyEdits(next: UserEdits, handsChanged: boolean): void {
+    this.set({ edits: next });
+    if (handsChanged && this.baseSong) this.replaceSong(withHandOverrides(this.baseSong, next));
+    if (next.songId) {
+      this.editsSaving = this.editsSaving
+        .then(() => this.library.putEdits(next))
+        .catch((e: unknown) => {
+          // 다른 곡으로 넘어간 뒤의 실패는 그 곡 화면에 띄우지 않는다 (리뷰 L3)
+          if (next.songId === this.snap.librarySongId) this.set({ error: `수정을 저장하지 못했습니다: ${e instanceof Error ? e.message : String(e)}` });
+        });
+    }
+    this.recompute();
+  }
+
+  /** 손 할당이 바뀐 곡으로 교체: 재생은 멈추고 위치는 유지 */
+  private replaceSong(song: Song): void {
+    const pos = this.positionBeats();
+    const t = this.transport;
+    const wasStopped = !t || t.status === 'stopped';
+    if (t && (t.status === 'playing' || t.status === 'waiting')) {
+      t.pause();
+      this.audio.stopPlayback();
+      this.stopTicker();
+      this.coach.playStopped(this.audio.now());
+    }
+    this.buildTransport(song);
+    this.set({ song, status: 'paused' });
+    this.reconfigure();
+    this.seekBeat(pos);
+    this.set({ status: wasStopped ? 'stopped' : 'paused' });
+  }
+
+  /** 테스트용: 수정 저장이 끝날 때까지 */
+  whenEditsSaved(): Promise<void> {
+    return this.editsSaving;
+  }
+
+  /**
+   * 최종 번호를 넣은 MusicXML (악보 원본이 있는 곡만).
+   * - 고정한 번호는 다시 계산이 끝나기 전에도 반영 (리뷰 M2)
+   * - 손을 바꾼 음은 보표 이동을 아직 못 하므로 번호를 넣지 않고 skipped로 알린다 (리뷰 M3)
+   */
+  exportMusicXml(): { fileName: string; xml: string; skipped: string[] } | null {
+    const { notation, fingering, title, edits } = this.snap;
+    if (!notation || !fingering) return null;
+    const moved = edits?.hand ?? {};
+    const all = { ...fingering.fingers, ...(edits?.fingering ?? {}) };
+    const fingers = Object.fromEntries(Object.entries(all).filter(([id]) => !(id in moved)));
+    const skipped = Object.keys(moved);
+    const safe = (title ?? 'score').replace(/[\u0000-\u001f\\/:*?"<>|]+/g, '_').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 100) || 'score';
+    return { fileName: `${safe}.fingered.musicxml`, xml: writeFingerings(notation.xml, fingers), skipped };
   }
 
   /** 테스트용: 진행 중인 운지 계산이 끝날 때까지 */
@@ -254,6 +417,10 @@ export class PracticeSession {
     this.fingeringJob?.cancel();
     this.openGen++;
     this.transport = null;
+    this.baseSong = null;
+    this.scoreFingers = {};
+    this.memberToSong = new Map();
+    this.noteOrder = [];
     this.set({
       ...INITIAL, audioState: this.snap.audioState, tempoScale: this.snap.tempoScale, hands: this.snap.hands, showFingering: this.snap.showFingering,
       mode: this.snap.mode, metronome: this.snap.metronome,

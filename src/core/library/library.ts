@@ -1,3 +1,4 @@
+import type { UserEdits } from '../editing/edits';
 /** 악보함 저장소 인터페이스 (Repository 패턴, ARCHITECTURE.md §8). 구현체는 adapters/storage. */
 export type SongFormat = 'midi' | 'musicxml' | 'mxl';
 
@@ -32,6 +33,9 @@ export interface LibraryRepository {
   getSource(id: string): Promise<Uint8Array | null>;
   update(id: string, patch: SongPatch): Promise<LibrarySong>;
   remove(id: string): Promise<void>;
+  /** 사용자 수정 레이어 (원본과 따로) */
+  getEdits(songId: string): Promise<UserEdits | null>;
+  putEdits(edits: UserEdits): Promise<void>;
 }
 
 /** 태그 정규화: 공백 제거, 빈 값·중복 제거, 최대 20개·각 30자 */

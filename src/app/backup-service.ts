@@ -14,9 +14,9 @@ export class BackupService {
     const songs = await this.library.list();
     const library = await Promise.all(
       songs.map(async (song) => {
-        const bytes = await this.library.getSource(song.id);
+        const [bytes, edits] = await Promise.all([this.library.getSource(song.id), this.library.getEdits(song.id)]);
         if (!bytes) throw new Error(`원본 파일이 없습니다: ${song.title}`);
-        return { song, sourceBase64: toBase64(bytes) };
+        return { song, sourceBase64: toBase64(bytes), ...(edits ? { edits } : {}) };
       }),
     );
     const [settings, states, events, lessons, practice] = await Promise.all([
@@ -47,7 +47,7 @@ export class BackupService {
     const settings = { ...(await this.learning.getSettings()), ...b.learning.settings };
     // 학습 기록을 먼저 바꾼다: 실패하면 악보함은 손대지 않는다
     await this.learning.replaceAll({ settings, items: b.learning.items, events: b.learning.events, lessons: b.learning.lessons, practice: b.learning.practice });
-    await this.library.replaceAll(b.library.map((e) => ({ song: e.song, bytes: fromBase64(e.sourceBase64) })));
+    await this.library.replaceAll(b.library.map((e) => ({ song: e.song, bytes: fromBase64(e.sourceBase64), edits: e.edits })));
   }
 
   async resetAll(): Promise<void> {

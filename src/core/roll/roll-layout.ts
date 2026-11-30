@@ -32,3 +32,13 @@ export function rollRects(
   }
   return out;
 }
+
+/** 롤 좌표(건반 레이아웃 x, 화면 y)에 있는 음. 겹치면 폭이 좁은(검은 건반) 음, 같으면 나중에 그린 음 */
+export function hitRollRect(rects: readonly RollRect[], x: number, y: number): RollRect | null {
+  let best: RollRect | null = null;
+  for (const r of rects) {
+    if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) continue;
+    if (!best || r.w <= best.w) best = r;
+  }
+  return best;
+}

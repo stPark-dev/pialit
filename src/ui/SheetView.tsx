@@ -25,6 +25,7 @@ export function SheetView({ snap }: { snap: SessionSnapshot }) {
     let alive = true;
     setState('loading');
     const view = new OsmdScoreView(hostRef.current, colors());
+    view.onSelect = (id) => session.select(id);
     viewRef.current = view;
     view
       .load(notation.xml, notation.score)
@@ -54,7 +55,7 @@ export function SheetView({ snap }: { snap: SessionSnapshot }) {
       view.dispose();
       viewRef.current = null;
     };
-  }, [notation]);
+  }, [notation, session]);
 
   // 손가락 번호 오버레이 (원본·자동 추천·검토 필요)
   useEffect(() => {
@@ -63,10 +64,21 @@ export function SheetView({ snap }: { snap: SessionSnapshot }) {
     const f = snap.fingering;
     if (!snap.showFingering || !f) return view.setFingerMarks(new Map());
     const review = new Set([...f.needsReview, ...f.infeasible]);
+    const fromScore = new Set(f.fromScore);
+    // 다시 계산이 끝나기 전에도 방금 고정한 번호를 보여 준다 (리뷰 M7)
+    const locked = snap.edits?.fingering ?? {};
+    const fromUser = new Set(Object.keys(locked));
     const marks = new Map<string, FingerMark>();
-    for (const [id, finger] of Object.entries(f.fingers)) marks.set(id, { finger, review: review.has(id) });
+    for (const [id, finger] of Object.entries({ ...f.fingers, ...locked })) {
+      const kind = fromUser.has(id) ? 'user' : fromScore.has(id) ? 'score' : 'auto';
+      marks.set(id, { finger, kind, review: kind !== 'user' && review.has(id) });
+    }
     view.setFingerMarks(marks);
-  }, [snap.fingering, snap.showFingering, state]);
+  }, [snap.fingering, snap.edits, snap.showFingering, state]);
+
+  useEffect(() => {
+    if (state === 'ready') viewRef.current?.setSelected(snap.selectedId);
+  }, [snap.selectedId, state]);
 
   // 커서·현재 음표 강조
   useEffect(() => {
