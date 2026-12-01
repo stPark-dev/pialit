@@ -59,7 +59,7 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
             <strong>{naming(note.midi)}</strong> · {note.hand === 'R' ? '오른손' : '왼손'} · {measure + 1}마디 ·{' '}
             {finger ? <strong>{finger}번</strong> : '—'} <span className="text-ink-muted">({source})</span>
             {review && !locked && <span className="ml-1 text-review">확인 필요</span>}
-            {unsupported && <span className="ml-1 text-ink-muted">화음 안쪽 음은 아직 자동 추천 없음</span>}
+            {unsupported && <span className="ml-1 text-ink-muted">한 손 6음 이상이 동시에 시작해 자동 추천 없음</span>}
           </span>
           {snap.fingeringState === 'computing' && <span className="ml-1 text-ink-muted">다시 계산 중…</span>}
         </p>

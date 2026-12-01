@@ -8,6 +8,7 @@ import type { PerformanceData } from './performance';
 import type { NotationScore } from './notation';
 import { NoteTimeIndex } from './time-index';
 import { measuresFromTimeSignatures, type SongMeasure } from './measures';
+import { separateHands } from '../hands/separate';
 
 export interface SongNote extends PlaybackEvent {
   readonly onSec: number;
@@ -17,8 +18,8 @@ export interface SongNote extends PlaybackEvent {
 }
 
 export interface HandAssignment {
-  /** tracks: 2트랙 곡의 트랙 기반 / pitch-split-provisional: 중앙 C 임시 분할 (P3 손 분리 엔진으로 교체 예정) / staves: 악보 보표 기준 */
-  readonly method: 'tracks' | 'pitch-split-provisional' | 'staves';
+  /** tracks: 2트랙 곡의 트랙 기반 / estimated: 비용 기반 손 분리(자동 추정) / staves: 악보 보표 기준 */
+  readonly method: 'tracks' | 'estimated' | 'staves';
   readonly hand: Readonly<Record<string, Hand>>;
 }
 
@@ -35,17 +36,30 @@ export interface Song {
   readonly measures: readonly SongMeasure[];
 }
 
-export function assignHandsProvisional(perf: PerformanceData): HandAssignment {
+const quantile = (xs: readonly number[], q: number) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(q * s.length))]!;
+};
+
+/**
+ * MIDI 손 할당 (FINGERING.md §6.1): 음이 있는 트랙이 2개이고 음역이 위아래로 나뉘면 트랙 기준,
+ * 그 밖에는 비용 기반 손 분리(§6.2, 자동 추정).
+ */
+export function assignHands(perf: PerformanceData): HandAssignment {
   const used = perf.tracks.filter((t) => !t.isDrum && perf.notes.some((n) => n.track === t.index));
   if (used.length === 2) {
-    const mean = (track: number) => {
-      const ps = perf.notes.filter((n) => n.track === track).map((n) => n.pitch);
-      return ps.reduce((a, b) => a + b, 0) / ps.length;
-    };
-    const rTrack = mean(used[0]!.index) >= mean(used[1]!.index) ? used[0]!.index : used[1]!.index;
-    return { method: 'tracks', hand: Object.fromEntries(perf.notes.map((n) => [n.id, n.track === rTrack ? 'R' : 'L'])) };
+    const pitches = (track: number) => perf.notes.filter((n) => n.track === track).map((n) => n.pitch);
+    const [a, b] = [pitches(used[0]!.index), pitches(used[1]!.index)];
+    const aHigh = quantile(a, 0.5) >= quantile(b, 0.5);
+    const [hi, lo] = aHigh ? [a, b] : [b, a];
+    // 높은 트랙의 아래쪽 1/4이 낮은 트랙의 위쪽 1/4보다 높아야 "위아래로 나뉜" 것으로 본다
+    if (quantile(hi, 0.25) > quantile(lo, 0.75)) {
+      const rTrack = aHigh ? used[0]!.index : used[1]!.index;
+      return { method: 'tracks', hand: Object.fromEntries(perf.notes.map((n) => [n.id, n.track === rTrack ? 'R' : 'L'])) };
+    }
   }
-  return { method: 'pitch-split-provisional', hand: Object.fromEntries(perf.notes.map((n) => [n.id, n.pitch >= 60 ? 'R' : 'L'])) };
+  const sep = separateHands(perf.notes.map((n) => ({ id: n.id, midi: n.pitch, onSec: n.onSec, offSec: n.offSec })));
+  return { method: 'estimated', hand: sep.hand };
 }
 
 export function buildSong(perf: PerformanceData, hands: HandAssignment): Song {

@@ -52,10 +52,17 @@ test('같은 파일을 다시 선택해도 다시 열림', async ({ page }) => {
   await expect(input).toHaveValue('');
 });
 
-test('HIGH-1/2: 화음·지속음 곡 → 미지원·검토 필요 표시', async ({ page }) => {
+test('화음·지속음 곡 (P3 화음 엔진·손 분리): 모든 음에 번호, 미지원 없음, 손 구분은 자동 추정', async ({ page }) => {
   await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles('tests/fixtures/single-track-mixed.mid');
-  await expect(page.getByTestId('status')).toContainText('검토 필요');
-  await expect(page.getByTestId('status')).toContainText('손 구분: 자동 추정(임시');
+  await expect(page.getByTestId('status')).toContainText('손 구분: 자동 추정');
+  await expect.poll(() => page.evaluate(() => (window as any).__session.getSnapshot().fingeringState)).toBe('ready');
+  const r = await page.evaluate(() => {
+    const s = (window as any).__session.getSnapshot();
+    return { total: s.song.notes.length, fingered: s.song.notes.filter((n: any) => s.fingering.fingers[n.id]).length, unsupported: s.fingering.unsupported.length };
+  });
+  expect(r.unsupported).toBe(0);
+  expect(r.fingered).toBe(r.total);
+  await expect(page.getByTestId('status')).not.toContainText('미지원');
   await page.screenshot({ path: 'spikes/output/practice-review-marks.png' });
 });

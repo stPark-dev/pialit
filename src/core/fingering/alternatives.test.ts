@@ -47,7 +47,7 @@ describe('fingerSong: 사용자 고정 번호 (FNG-05, 07)', () => {
     const f = fingerSong([sn('held', 60, 0), { ...sn('m', 64, 1), onSec: 0.15 }], DEFAULT_PARAMS, {}, { m: 1 });
     expect(f.needsReview).not.toContain('m');
   });
-  it('화음 안쪽 음(엔진 미지원)에도 사용자 번호를 표시', () => {
+  it('화음 안쪽 음의 사용자 번호도 제약으로 표시', () => {
     const chord = [sn('a', 60, 0), sn('b', 64, 0), sn('c', 67, 0)];
     const f = fingerSong(chord, DEFAULT_PARAMS, {}, { b: 3 });
     expect(f.fingers.b).toBe(3);

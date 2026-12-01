@@ -9,7 +9,7 @@ import type { LibraryRepository, SongFormat } from '../core/library/library';
 import { titleFromFileName } from '../core/library/library';
 import type { Finger } from '../core/fingering/types';
 import { PianoAudio } from '../adapters/audio/piano-audio';
-import { assignHandsProvisional, buildSong, buildSongFromNotation, type Song } from '../core/model/song';
+import { assignHands, buildSong, buildSongFromNotation, type Song } from '../core/model/song';
 import { Transport, type Hand, type TransportStatus } from '../core/playback/transport';
 import { InputHub } from '../core/input/input-hub';
 import type { SongFingering } from '../core/fingering/song-fingering';
@@ -200,7 +200,7 @@ export class PracticeSession {
       if (format === 'midi') {
         const r = parseMidi(bytes);
         if (!r.ok) return this.set({ error: r.error });
-        song = buildSong(r.value, assignHandsProvisional(r.value));
+        song = buildSong(r.value, assignHands(r.value));
         warnings = r.warnings;
       } else {
         const r = parseMusicXmlBytes(bytes);
