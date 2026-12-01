@@ -92,3 +92,15 @@ test.describe('데스크톱 (1280×720)', () => {
     await expect(page.getByTestId('practice-bar')).toBeVisible();
   });
 });
+
+test('재생 중 건반에는 손(L/R)만 — 손가락 번호는 롤 막대 안에 (세로 폰에서 건반 위 번호가 안 보이던 문제)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMidi(page);
+  await page.getByTestId('play').click();
+  await expect
+    .poll(() => page.evaluate(() => document.querySelectorAll('[data-play="L"], [data-play="R"]').length), { timeout: 15_000 })
+    .toBeGreaterThan(0);
+  const texts = await page.evaluate(() => [...document.querySelectorAll('[data-play="L"], [data-play="R"]')].map((k) => k.firstElementChild?.textContent ?? ''));
+  for (const t of texts) expect(t).toMatch(/^[LR]?$/);
+  await page.getByTestId('play').click();
+});

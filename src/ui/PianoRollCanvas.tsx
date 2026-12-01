@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { fingerLabelY, hitRollRect, rollRects, type RollRect } from '../core/roll/roll-layout';
+import { fingerFontPx, fingerLabelY, needsChip, hitRollRect, rollRects, type RollRect } from '../core/roll/roll-layout';
 import type { KeyboardLayout } from '../core/keyboard/layout';
 import { useSession } from './session-context';
 import { onThemeChange, readPalette, type Palette } from './theme';
@@ -37,9 +37,14 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
     const ctx = canvas.getContext('2d')!;
     let palette: Palette = readPalette();
     let lhFill: CanvasPattern | string = hatch(ctx, 'rgba(0,0,0,0.18)', palette.lh);
+    // 손가락 번호 글자 폭 캐시 (글꼴 크기|글자). 웹폰트를 다 받으면 폭이 달라지므로 비운다
+    const labelWidths = new Map<string, number>();
+    const clearWidths = () => labelWidths.clear();
+    document.fonts?.addEventListener?.('loadingdone', clearWidths);
     const offTheme = onThemeChange(() => {
       palette = readPalette();
       lhFill = hatch(ctx, 'rgba(0,0,0,0.18)', palette.lh);
+      clearWidths();
     });
     let w = 0;
     let h = 0;
@@ -85,7 +90,7 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
       if (!s.song) return;
       const rects = rollRects(s.song.index, layout, now, { heightPx: h, pxPerSec: PX_PER_SEC });
       hitRef.current = { rects, sx };
-      ctx.font = '700 14px "Pretendard Variable", Pretendard, system-ui, sans-serif';
+      let curFont = 0; // 같은 크기면 글꼴을 다시 설정하지 않는다
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const r of rects) {
@@ -104,41 +109,65 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
         const locked = s.edits?.fingering[r.id];
         const finger = s.showFingering ? (locked ?? s.fingering?.fingers[r.id]) : undefined;
         const showHandLabel = rh >= 34 && rw >= 12;
-        // 막대의 보이는 부분 가운데 (아래 끝은 건반에 겹쳐 잘 안 보임). R/L 표시가 있으면 그 아래 영역의 가운데
-        const ty = finger && rw >= 10 ? fingerLabelY(r.y, rh, h, showHandLabel ? 16 : 0) : null;
-        if (finger && ty !== null) {
+        // 막대의 보이는 부분 가운데 (아래 끝은 건반에 겹쳐 잘 안 보임). R/L 표시가 있으면 그 아래 영역의 가운데.
+        // 좁은 막대(세로 폰·넓은 음역)는 글자를 줄여서라도 막대 안에 — 건반 위가 아니라 막대에서 읽히게
+        const fontPx = finger ? fingerFontPx(rw) : null;
+        const ty = fontPx ? fingerLabelY(r.y, rh, h, showHandLabel ? 16 : 0, fontPx + 2) : null;
+        if (finger && fontPx && ty !== null) {
           const tx = x + rw / 2;
+          if (fontPx !== curFont) {
+            ctx.font = `700 ${fontPx}px "Pretendard Variable", Pretendard, system-ui, sans-serif`;
+            curFont = fontPx;
+          }
+          const label = review.has(r.id) && locked === undefined ? `${finger}?` : String(finger);
+          // 글자 폭은 크기·글자별로 몇 가지뿐이라 캐시 (매 프레임 measureText를 줄임)
+          const wKey = `${fontPx}|${label}`;
+          let tw = labelWidths.get(wKey);
+          if (tw === undefined) labelWidths.set(wKey, (tw = ctx.measureText(label).width));
+          const bw = tw + 6;
+          const bh = fontPx + 2;
           if (locked !== undefined) {
             // 내 수정: 밝은 바탕 + 강조색 번호 + 실선 밑줄 (범례와 같은 모양)
             ctx.fillStyle = palette.surface;
-            ctx.fillRect(tx - 9, ty - 8, 18, 16);
+            ctx.fillRect(tx - bw / 2, ty - bh / 2, bw, bh);
             ctx.fillStyle = palette.accent;
-            ctx.fillText(String(finger), tx, ty);
-            ctx.fillRect(tx - 6, ty + 6.5, 12, 1.5);
+            ctx.fillText(label, tx, ty);
+            ctx.fillRect(tx - bw / 2 + 3, ty + bh / 2 - 1.5, bw - 6, 1.5);
           } else if (review.has(r.id)) {
             // 검토 필요: "3?" + 점선 밑줄 (DESIGN.md §3.5)
             ctx.fillStyle = palette.surface;
-            ctx.fillRect(tx - 11, ty - 8, 22, 16);
+            ctx.fillRect(tx - bw / 2, ty - bh / 2, bw, bh);
             ctx.fillStyle = palette.review;
-            ctx.fillText(`${finger}?`, tx, ty);
+            ctx.fillText(label, tx, ty);
             ctx.strokeStyle = palette.review;
             ctx.setLineDash([2, 2]);
             ctx.beginPath();
-            ctx.moveTo(tx - 9, ty + 7.5);
-            ctx.lineTo(tx + 9, ty + 7.5);
+            ctx.moveTo(tx - bw / 2 + 2, ty + bh / 2 - 0.5);
+            ctx.lineTo(tx + bw / 2 - 2, ty + bh / 2 - 0.5);
             ctx.stroke();
             ctx.setLineDash([]);
+          } else if (needsChip(bw, rw)) {
+            // 글자가 막대보다 넓으면(검은 건반 막대 등) 손 색 단색 칩 + 바탕색 테두리로 옆 막대와 구분 (빗금 위 작은 글자는 대비가 떨어짐)
+            ctx.fillStyle = right ? palette.rh : palette.lh;
+            ctx.beginPath();
+            ctx.roundRect(tx - bw / 2, ty - bh / 2, bw, bh, 3);
+            ctx.fill();
+            ctx.strokeStyle = palette.surface;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = right ? palette.onRh : palette.onLh;
+            ctx.fillText(label, tx, ty);
           } else {
             ctx.fillStyle = right ? palette.onRh : palette.onLh;
-            ctx.fillText(String(finger), tx, ty);
+            ctx.fillText(label, tx, ty);
           }
         }
         if (showHandLabel) {
           ctx.fillStyle = right ? palette.onRh : palette.onLh;
           ctx.globalAlpha = dim ? 0.3 : 0.7;
           ctx.font = '500 10px "Pretendard Variable", Pretendard, system-ui, sans-serif';
+          curFont = 0;
           ctx.fillText(right ? 'R' : 'L', x + rw / 2, r.y + 8);
-          ctx.font = '700 14px "Pretendard Variable", Pretendard, system-ui, sans-serif';
         }
         ctx.globalAlpha = 1;
         if (r.id === s.selectedId) {
@@ -154,6 +183,7 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
       cancelAnimationFrame(raf);
       ro.disconnect();
       offTheme();
+      document.fonts?.removeEventListener?.('loadingdone', clearWidths);
     };
   }, [layout, session]);
 

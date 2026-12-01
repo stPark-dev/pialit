@@ -20,10 +20,10 @@ export function VirtualKeyboard({ layout, snap }: { layout: KeyboardLayout; snap
     const loop = () => {
       raf = requestAnimationFrame(loop);
       const s = snapRef.current;
-      const active = new Map<number, { hand: string; finger?: number }>();
+      const active = new Map<number, { hand: string }>();
       if (s.song && (s.status === 'playing' || s.status === 'waiting')) {
         for (const n of s.song.index.sounding(session.displaySeconds())) {
-          if (s.hands[n.hand]) active.set(n.midi, { hand: n.hand, finger: s.showFingering ? s.fingering?.fingers[n.id] : undefined });
+          if (s.hands[n.hand]) active.set(n.midi, { hand: n.hand });
         }
       }
       const held = session.input.held();
@@ -33,7 +33,7 @@ export function VirtualKeyboard({ layout, snap }: { layout: KeyboardLayout; snap
         const a = active.get(midi);
         const w = waiting?.has(midi) ? '1' : '';
         const x = wrong === midi ? '1' : '';
-        const state = `${a?.hand ?? ''}|${a?.finger ?? ''}|${held.has(midi) ? 1 : ''}|${w}|${x}`;
+        const state = `${a?.hand ?? ''}|${held.has(midi) ? 1 : ''}|${w}|${x}`;
         if (shown.get(midi) === state) continue;
         shown.set(midi, state);
         el.dataset.play = a ? a.hand : '';
@@ -42,7 +42,8 @@ export function VirtualKeyboard({ layout, snap }: { layout: KeyboardLayout; snap
         el.dataset.wrong = x;
         const badge = el.firstElementChild as HTMLElement | null;
         // 손 구분은 색 + 글자 (L/R), 대기 음은 ●, 틀린 음은 ✕ — 색만으로 전달하지 않는다
-        if (badge) badge.textContent = x ? '✕' : w ? '●' : a ? `${a.hand}${a.finger ? ` ${a.finger}` : ''}` : '';
+        // 손가락 번호는 롤 막대 안에 그린다 (건반 위에서는 잘 안 보임) — 건반에는 손(L/R)만
+        if (badge) badge.textContent = x ? '✕' : w ? '●' : a ? a.hand : '';
       }
     };
     raf = requestAnimationFrame(loop);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitRollRect, rollRects, fingerLabelY } from './roll-layout';
+import { hitRollRect, rollRects, fingerLabelY, fingerFontPx, needsChip } from './roll-layout';
 import { keyboardLayout, keyRect } from '../keyboard/layout';
 import type { SongNote } from '../model/song';
 
@@ -72,6 +72,10 @@ describe('fingerLabelY (손가락 번호 위치: 막대의 보이는 부분 가�
   it('R/L 표시(막대 위쪽 16px)와 겹치지 않게, 표시가 있을 만큼 큰 막대에서는 그 아래 영역의 가운데', () => {
     expect(fingerLabelY(100, 40, 400, 16)).toBe(128); // 116~140의 가운데
   });
+  it('작은 글자(좁은 막대)면 번호 상자 높이만큼만 있으면 그림 — 짧은 음에도 번호', () => {
+    expect(fingerLabelY(100, 12, 400, 0, 11)).toBe(106);
+    expect(fingerLabelY(100, 10, 400, 0, 11)).toBeNull();
+  });
   it('보이는 부분이 번호 상자(16px)보다 작으면 그리지 않음 (화면 끝에서 잘린 번호 방지)', () => {
     expect(fingerLabelY(390, 60, 400)).toBeNull(); // 10px만 보임
     expect(fingerLabelY(-50, 60, 400)).toBeNull();
@@ -82,5 +86,29 @@ describe('fingerLabelY (손가락 번호 위치: 막대의 보이는 부분 가�
       expect(ty - 8).toBeGreaterThanOrEqual(Math.max(y, 0));
       expect(ty + 8).toBeLessThanOrEqual(Math.min(y + hgt, 400));
     }
+  });
+});
+
+describe('fingerFontPx (막대 폭에 맞춘 손가락 번호 글자 크기)', () => {
+  it('넉넉한 막대는 14px', () => {
+    expect(fingerFontPx(20)).toBe(14);
+    expect(fingerFontPx(14)).toBe(14);
+  });
+  it('좁은 막대(세로 폰·넓은 음역)는 폭에 맞춰 줄이되 최소 9px', () => {
+    expect(fingerFontPx(11)).toBe(11);
+    expect(fingerFontPx(9)).toBe(9);
+    expect(fingerFontPx(7)).toBe(9);
+  });
+  it('검은 건반 막대처럼 아주 좁아도(3px 이상) 9px로 그림 (바탕 칩을 깔아 막대 밖으로 나가도 읽히게)', () => {
+    expect(fingerFontPx(5)).toBe(9);
+    expect(fingerFontPx(2)).toBeNull();
+  });
+});
+
+describe('needsChip (번호가 막대보다 넓으면 바탕 칩)', () => {
+  it('글자+여백이 막대보다 2px 넘게 넓을 때만', () => {
+    expect(needsChip(12, 8)).toBe(true);
+    expect(needsChip(10, 9)).toBe(false);
+    expect(needsChip(8, 14)).toBe(false);
   });
 });
