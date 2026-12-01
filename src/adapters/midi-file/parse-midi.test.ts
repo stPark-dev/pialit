@@ -40,6 +40,33 @@ describe('parseMidi (PRC-01, 02, 04, 05, 06)', () => {
     expect(lows[5]!.onSec).toBeCloseTo(4 * (60 / 90) + 1, 3);
   });
 
+  it('트랙마다 GM 악기 번호(program)를 남긴다 — 피아노 독주 여부 판단용', () => {
+    const m = new ToneMidi.Midi();
+    m.addTrack().addNote({ midi: 60, ticks: 0, durationTicks: 100 });
+    const strings = m.addTrack();
+    strings.instrument.number = 48; // String Ensemble 1
+    strings.addNote({ midi: 64, ticks: 0, durationTicks: 100 });
+    const r = parseMidi(new Uint8Array(m.toArray()));
+    if (!r.ok) throw new Error(r.error);
+    expect(r.value.tracks.map((t) => t.program)).toEqual([0, 48]);
+  });
+
+  it('format 0(한 트랙에 여러 채널) MIDI도 채널별 악기 번호가 트랙으로 나뉘어 남는다', () => {
+    // MThd: format 0, 트랙 1개, 480 ppq / MTrk: ch0 program 0, ch1 program 48, 두 채널에 음 하나씩
+    const events = [
+      0x00, 0xc0, 0x00, 0x00, 0xc1, 0x30,
+      0x00, 0x90, 60, 100, 0x00, 0x91, 64, 100,
+      0x83, 0x60, 0x80, 60, 0, 0x00, 0x81, 64, 0,
+      0x00, 0xff, 0x2f, 0x00,
+    ];
+    const header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x01, 0xe0];
+    const track = [0x4d, 0x54, 0x72, 0x6b, 0, 0, 0, events.length, ...events];
+    const r = parseMidi(new Uint8Array([...header, ...track]));
+    if (!r.ok) throw new Error(r.error);
+    const used = r.value.tracks.filter((t) => t.noteCount > 0);
+    expect(used.map((t) => [t.channel, t.program]).sort()).toEqual([[0, 0], [1, 48]]);
+  });
+
   it('드럼 채널(10번) 음은 제외하고 경고', () => {
     const r = parseMidi(load('single-track-mixed.mid'));
     if (!r.ok) throw new Error(r.error);

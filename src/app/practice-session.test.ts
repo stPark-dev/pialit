@@ -88,6 +88,25 @@ async function newSession() {
 }
 
 describe('PracticeSession (리뷰 HIGH-3, MED-1, 2, 6, 8)', () => {
+  it('비피아노 MIDI(현악 합주 트랙)는 경고, 피아노 곡은 경고 없음', async () => {
+    const { default: ToneMidi } = await import('@tonejs/midi');
+    const m = new ToneMidi.Midi();
+    const strings = m.addTrack();
+    strings.instrument.number = 48;
+    for (let k = 0; k < 8; k++) strings.addNote({ midi: 60 + k, ticks: k * 480, durationTicks: 400 });
+    const s = await newSession();
+    await s.openFile(new File([new Uint8Array(m.toArray())], 'strings.mid'));
+    expect(s.getSnapshot().pianoFitWarning).toMatch(/피아노 독주 편곡이 아닐 수 있습니다/);
+    await s.openFile(midiFile());
+    expect(s.getSnapshot().pianoFitWarning).toBeNull();
+    // 악보함에서 다시 열면 경고가 다시 나오고, MusicXML을 열면 사라진다
+    const strId = (await s.library.list()).find((x) => x.title === 'strings')!.id;
+    await s.openFromLibrary(strId);
+    expect(s.getSnapshot().pianoFitWarning).toMatch(/피아노 독주 편곡이 아닐 수 있습니다/);
+    await s.openFile(new File([readFileSync('tests/fixtures/minuet-excerpt.musicxml')], 'minuet-excerpt.musicxml'));
+    expect(s.getSnapshot().pianoFitWarning).toBeNull();
+  });
+
   it('정상 파일: 곡과 운지가 준비됨', async () => {
     const s = await newSession();
     await s.openFile(midiFile());

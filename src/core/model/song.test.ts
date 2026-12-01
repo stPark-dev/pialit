@@ -7,7 +7,7 @@ const note = (id: string, pitch: number, beat: number, track = 0, len = 1): Perf
 });
 const perf = (notes: PerformanceNote[], tracks = 1): PerformanceData => ({
   ppq: 480, notes, tempos: [{ tick: 0, bpm: 120 }], timeSignatures: [], keySignatures: [], pedals: [],
-  tracks: Array.from({ length: tracks }, (_, i) => ({ index: i, name: '', channel: i, isDrum: false, noteCount: notes.filter((n) => n.track === i).length })),
+  tracks: Array.from({ length: tracks }, (_, i) => ({ index: i, name: '', channel: i, program: 0, isDrum: false, noteCount: notes.filter((n) => n.track === i).length })),
   durationSec: Math.max(0, ...notes.map((n) => n.offSec)),
 });
 

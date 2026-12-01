@@ -51,7 +51,7 @@ export function parseMidi(bytes: Uint8Array): ParseResult<PerformanceData> {
         for (const c of t.controlChanges[cc] ?? []) pedals.push({ tick: c.ticks, cc, value: c.value });
       }
     }
-    return { index, name: t.name, channel: t.channel, noteCount: t.notes.length, isDrum };
+    return { index, name: t.name, channel: t.channel, program: t.instrument.number, noteCount: t.notes.length, isDrum };
   });
 
   notes.sort((a, b) => a.onTick - b.onTick || a.pitch - b.pitch || a.track - b.track);

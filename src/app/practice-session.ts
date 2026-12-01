@@ -10,6 +10,7 @@ import { titleFromFileName } from '../core/library/library';
 import type { Finger } from '../core/fingering/types';
 import { PianoAudio } from '../adapters/audio/piano-audio';
 import { assignHands, buildSong, buildSongFromNotation, type Song } from '../core/model/song';
+import { assessPianoFit, pianoFitWarning } from '../core/model/piano-fit';
 import { Transport, type Hand, type TransportStatus } from '../core/playback/transport';
 import { InputHub } from '../core/input/input-hub';
 import type { SongFingering } from '../core/fingering/song-fingering';
@@ -38,6 +39,8 @@ export interface SessionSnapshot {
   readonly showFingering: boolean;
   readonly audioState: PianoAudio['state'];
   readonly warnings: readonly string[];
+  /** 피아노 독주 편곡이 아닐 수 있다는 경고 (합주 MIDI 등). 없으면 null */
+  readonly pianoFitWarning: string | null;
   readonly error: string | null;
   readonly mode: PracticeMode;
   readonly metronome: boolean;
@@ -53,7 +56,7 @@ export interface SessionSnapshot {
 
 const INITIAL: SessionSnapshot = {
   title: null, format: null, notation: null, librarySongId: null, view: 'roll', song: null, fingering: null, fingeringState: 'idle', status: 'stopped', tempoScale: 1,
-  hands: { L: true, R: true }, showFingering: true, audioState: 'idle', warnings: [], error: null,
+  hands: { L: true, R: true }, showFingering: true, audioState: 'idle', warnings: [], pianoFitWarning: null, error: null,
   mode: 'listen', metronome: false, loop: null, accompaniment: true, practice: { stats: null, waitingFor: new Set(), lastWrong: null },
   edits: null, selectedId: null,
 };
@@ -194,6 +197,7 @@ export class PracticeSession {
     let song: Song;
     let notation: MusicXmlParseValue | null = null;
     let warnings: readonly string[];
+    let pianoFit: string | null = null;
     let title = titleFromFileName(fileName);
     let composer: string | undefined;
     try {
@@ -202,6 +206,7 @@ export class PracticeSession {
         if (!r.ok) return this.set({ error: r.error });
         song = buildSong(r.value, assignHands(r.value));
         warnings = r.warnings;
+        pianoFit = pianoFitWarning(assessPianoFit(r.value));
       } else {
         const r = parseMusicXmlBytes(bytes);
         if (!r.ok) return this.set({ error: r.error });
@@ -247,7 +252,7 @@ export class PracticeSession {
     this.buildTransport(effective);
     this.loopA = null;
     this.set({
-      title, format, notation, librarySongId: saved?.id ?? null, song: effective, warnings, edits, selectedId: null,
+      title, format, notation, librarySongId: saved?.id ?? null, song: effective, warnings, pianoFitWarning: pianoFit, edits, selectedId: null,
       view: notation ? 'split' : 'roll',
       fingering: null, fingeringState: 'computing', error: null, status: 'stopped', loop: null,
     });

@@ -66,3 +66,22 @@ test('화음·지속음 곡 (P3 화음 엔진·손 분리): 모든 음에 번호
   await expect(page.getByTestId('status')).not.toContainText('미지원');
   await page.screenshot({ path: 'spikes/output/practice-review-marks.png' });
 });
+
+test('비피아노 MIDI(현악 합주 트랙)를 열면 상태 줄에 "피아노 독주 편곡이 아닐 수 있습니다" 경고', async ({ page }) => {
+  const { default: ToneMidi } = await import('@tonejs/midi');
+  const m = new ToneMidi.Midi();
+  const strings = m.addTrack();
+  strings.instrument.number = 48; // String Ensemble 1
+  for (let k = 0; k < 8; k++) strings.addNote({ midi: 60 + k, ticks: k * 480, durationTicks: 400 });
+  await page.goto('/#/library');
+  await page.getByTestId('file').setInputFiles({ name: 'strings.mid', mimeType: 'audio/midi', buffer: Buffer.from(m.toArray()) });
+  await expect(page.getByTestId('status')).toContainText('피아노 독주 편곡이 아닐 수 있습니다');
+  await expect(page.getByTestId('status').getByText(/피아노 독주 편곡이 아닐/)).toHaveClass(/text-review/);
+});
+
+test('피아노 MIDI에는 비피아노 경고가 없음', async ({ page }) => {
+  await page.goto('/#/library');
+  await page.getByTestId('file').setInputFiles('tests/fixtures/two-hand-scale.mid');
+  await expect(page.getByTestId('status')).toContainText('손 구분');
+  await expect(page.getByTestId('status')).not.toContainText('피아노 독주 편곡이 아닐');
+});

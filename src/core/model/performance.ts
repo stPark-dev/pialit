@@ -19,7 +19,15 @@ export interface PerformanceData {
   readonly timeSignatures: readonly { readonly tick: number; readonly num: number; readonly den: number }[];
   readonly keySignatures: readonly { readonly tick: number; readonly key: string; readonly mode: 'major' | 'minor' }[];
   readonly pedals: readonly { readonly tick: number; readonly cc: 64 | 66 | 67; readonly value: number }[];
-  readonly tracks: readonly { readonly index: number; readonly name: string; readonly channel: number; readonly noteCount: number; readonly isDrum: boolean }[];
+  readonly tracks: readonly {
+    readonly index: number;
+    readonly name: string;
+    readonly channel: number;
+    /** GM 악기 번호 0~127 (0~7 = 피아노 계열) */
+    readonly program: number;
+    readonly noteCount: number;
+    readonly isDrum: boolean;
+  }[];
   readonly durationSec: number;
 }
 
