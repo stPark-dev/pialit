@@ -14,16 +14,16 @@ export class ErrorBoundary extends Component<{ children: ReactNode; onReset: () 
     const chunk = /dynamically imported module|Failed to fetch|Loading chunk/i.test(error.message);
     return (
       <div className="mx-auto flex max-w-xl flex-col gap-4 p-6" role="alert">
-        <h1 className="text-screen font-semibold">✕ 화면을 표시하지 못했습니다</h1>
+        <h1 className="text-screen font-bold">✕ 화면을 표시하지 못했습니다</h1>
         <p className="text-body">
           {chunk ? '앱이 새 버전으로 바뀌었거나 인터넷 연결이 끊겨 화면 일부를 불러오지 못했습니다. 다시 불러와 주세요.' : '예상하지 못한 오류가 났습니다. 다시 불러와도 계속되면 저장된 데이터가 손상되었을 수 있습니다.'}
         </p>
         <p className="text-label text-ink-muted">{error.message}</p>
         <div className="flex flex-wrap gap-2">
-          <button className="h-12 rounded-control bg-accent px-6 font-semibold text-on-accent" onClick={() => window.location.reload()}>다시 불러오기</button>
+          <button className="btn btn-primary" onClick={() => window.location.reload()}>다시 불러오기</button>
           {!chunk && (
             <button
-              className="h-12 rounded-control border border-line px-5 text-err"
+              className="btn btn-ghost text-err"
               onClick={async () => {
                 if (!window.confirm('악보함·학습 기록·레슨 진행·설정을 모두 지우고 다시 시작할까요? 되돌릴 수 없습니다.')) return;
                 await this.props.onReset();

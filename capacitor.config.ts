@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: {
     // 배경색: 앱이 뜨는 순간 흰 화면 대신 앱 바탕색
-    backgroundColor: '#F7F5F0',
+    backgroundColor: '#F2F4F6',
   },
   plugins: {
     // index.html이 viewport-fit=cover라 처음부터 알려 첫 화면에서 여백이 한 번 밀리지 않게

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQuiz, useQuizSnapshot } from './quiz-context';
+import { PialitMark } from './icons';
 import { getThemeMode, setThemeMode, type ThemeMode } from './theme-mode';
 import type { NamingSystem } from '../core/quiz/staff';
 import type { BackupService } from '../app/backup-service';
@@ -15,8 +16,8 @@ const NAMING: { id: NamingSystem; label: string }[] = [
   { id: 'letter', label: 'C D E (영문)' },
   { id: 'german', label: 'C D E · H (독일식)' },
 ];
-const card = 'rounded-card border border-line bg-surface p-5 shadow-card';
-const btn = 'h-12 rounded-control border border-line px-5 text-body font-medium';
+const card = 'card p-6';
+const btn = 'btn btn-ghost';
 
 export function SettingsScreen({ backup, onDataChanged }: { backup: BackupService; onDataChanged: () => void }) {
   const quiz = useQuiz();
@@ -47,39 +48,45 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
     });
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-6">
-      <h1 className="text-screen font-semibold">설정</h1>
+    <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 pb-8 sm:px-6">
+      <h1 className="px-1 pt-6 pb-2 text-screen font-bold">설정</h1>
       <section className={card} aria-labelledby="set-display">
-        <h2 id="set-display" className="text-title font-semibold">표시</h2>
+        <h2 id="set-display" className="section-title">표시</h2>
         <fieldset className="mt-3">
-          <legend className="text-label text-ink-muted">테마</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <legend className="text-label font-medium text-ink-muted">테마</legend>
+          {/* 세그먼트 버튼: 라디오는 시각적으로만 숨기고(키보드·스크린리더 그대로), 선택된 칸을 흰 바탕으로 띄운다 */}
+          <div className="mt-2 grid grid-cols-[1.7fr_1fr_1fr] gap-1 rounded-control bg-surface-2 p-1">
             {THEMES.map((t) => (
-              <label key={t.id} className="flex h-11 items-center gap-2 rounded-control border border-line px-3">
-                <input type="radio" name="theme" className="h-5 w-5 accent-[var(--accent)]" checked={theme === t.id} onChange={() => (setTheme(t.id), setThemeMode(t.id))} />
-                {t.label}
+              <label key={t.id} className="relative cursor-pointer">
+                <input type="radio" name="theme" className="peer absolute inset-0 z-10 cursor-pointer opacity-0" checked={theme === t.id} onChange={() => (setTheme(t.id), setThemeMode(t.id))} />
+                <span className="flex h-11 items-center justify-center rounded-[11px] px-2 text-center text-label font-semibold whitespace-nowrap text-ink-muted transition peer-checked:bg-surface peer-checked:font-bold peer-checked:text-accent peer-checked:shadow-card peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
+                  {t.label}
+                </span>
               </label>
             ))}
           </div>
         </fieldset>
-        <label className="mt-4 flex flex-wrap items-center gap-3">
-          <span className="text-label text-ink-muted">계이름 표기</span>
-          <select className="h-11 rounded-control border border-line bg-surface px-2" value={snap.settings.naming} onChange={(e) => void quiz.updateSettings({ naming: e.target.value as NamingSystem })}>
+        <label className="mt-5 flex items-center justify-between gap-3">
+          <span className="text-body font-medium">계이름 표기</span>
+          <select className="h-11 rounded-control border-0 bg-surface-2 px-3 font-semibold text-ink" value={snap.settings.naming} onChange={(e) => void quiz.updateSettings({ naming: e.target.value as NamingSystem })}>
             {NAMING.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
           </select>
         </label>
       </section>
       <section className={card} aria-labelledby="set-quiz">
-        <h2 id="set-quiz" className="text-title font-semibold">퀴즈</h2>
-        <label className="mt-3 flex h-11 items-center gap-2">
-          <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={snap.settings.autoAdvance} onChange={(e) => void quiz.updateSettings({ autoAdvance: e.target.checked })} />
-          정답 후 자동 진행 (끄면 "다음"을 눌러 넘어갑니다. 스크린리더 사용 시 권장)
+        <h2 id="set-quiz" className="section-title">퀴즈</h2>
+        <label className="mt-3 flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-body font-medium">정답 후 자동 진행</span>
+            <span className="block text-label text-ink-muted">끄면 "다음"을 눌러 넘어갑니다. 스크린리더 사용 시 권장</span>
+          </span>
+          <input type="checkbox" className="switch" checked={snap.settings.autoAdvance} onChange={(e) => void quiz.updateSettings({ autoAdvance: e.target.checked })} />
         </label>
       </section>
       <section className={card} aria-labelledby="set-data">
-        <h2 id="set-data" className="text-title font-semibold">데이터</h2>
+        <h2 id="set-data" className="section-title">데이터</h2>
         <p className="mt-1 text-label text-ink-muted">악보함의 원본 파일, 학습 기록, 레슨 진행, 설정은 이 기기에만 저장됩니다. 기기를 바꾸거나 정리하기 전에 백업해 두세요.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2">
           <button className={btn} onClick={() => void exportBackup()} data-testid="backup-export">백업 내보내기</button>
           <button className={btn} onClick={() => fileRef.current?.click()}>백업 가져오기</button>
           <input
@@ -103,7 +110,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
             }}
           />
           <button
-            className={`${btn} text-err`}
+            className="btn btn-plain col-span-2 text-err"
             onClick={() => {
               if (window.confirm('악보함·학습 기록·레슨 진행·설정을 모두 지울까요? 이 작업은 되돌릴 수 없습니다.')) void run('전체 초기화', () => backup.resetAll());
             }}
@@ -116,7 +123,10 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
         </div>
       </section>
       <section className={card} aria-labelledby="set-about">
-        <h2 id="set-about" className="text-title font-semibold">정보</h2>
+        <div className="flex items-center gap-2">
+          <PialitMark size={22} className="text-ink" />
+          <h2 id="set-about" className="section-title">정보</h2>
+        </div>
         <p className="mt-1 text-label text-ink-muted">PIALIT — 소스 코드는 MIT 라이선스(브랜드 이름·로고 제외). 운지 번호는 자동 추천이며 정답이 아닙니다. MIDI 입력으로는 사용한 손가락을 채점하지 않습니다.</p>
       </section>
     </div>

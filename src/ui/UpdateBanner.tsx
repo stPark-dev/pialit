@@ -12,9 +12,9 @@ export function UpdateBanner() {
   }, []);
   if (!update) return null;
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-line bg-surface-2 px-4 py-2 text-label" role="status">
+    <div className="flex items-center justify-between gap-3 bg-accent-weak px-4 py-2 text-label font-medium text-on-accent-weak" role="status">
       <span>새 버전이 준비되었습니다.</span>
-      <button className="h-10 rounded-control bg-accent px-4 font-semibold text-on-accent" onClick={() => void update(true)}>새로고침</button>
+      <button className="btn btn-primary btn-sm" onClick={() => void update(true)}>새로고침</button>
     </div>
   );
 }

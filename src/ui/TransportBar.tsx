@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { IconPause, IconPlay, IconStop } from './icons';
 import { useSession } from './session-context';
 import type { SessionSnapshot } from '../app/practice-session';
 import { isButtonTarget, isTypingTarget } from './dom';
@@ -10,8 +11,8 @@ function fmt(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-const btn = 'inline-flex h-12 min-w-12 items-center justify-center rounded-control px-3 text-body font-medium text-ink hover:bg-surface-2 disabled:opacity-40';
-const chip = 'inline-flex h-12 min-w-12 items-center justify-center rounded-control border border-line px-3 text-label font-semibold aria-pressed:border-transparent';
+const btn = 'btn btn-plain h-12 min-w-12 px-2.5 text-ink';
+const chip = 'btn btn-ghost h-12 min-w-12 px-3.5 text-label';
 
 export function TransportBar({ snap }: { snap: SessionSnapshot }) {
   const session = useSession();
@@ -53,11 +54,11 @@ export function TransportBar({ snap }: { snap: SessionSnapshot }) {
 
   const playing = snap.status === 'playing' || snap.status === 'waiting';
   return (
-    <div className="flex h-14 items-center gap-1 border-t border-line bg-surface-2 px-2 sm:gap-2 sm:px-4">
-      <button className={btn} disabled={!song} onClick={() => void session.togglePlay()} aria-label={playing ? '일시정지' : '재생'} data-testid="play">
-        {playing ? '❚❚' : '▶'}
+    <div className="flex h-16 items-center gap-1.5 bg-surface px-3 sm:gap-2 sm:px-4">
+      <button className="btn h-12 w-12 shrink-0 rounded-full bg-accent p-0 text-on-accent" disabled={!song} onClick={() => void session.togglePlay()} aria-label={playing ? '일시정지' : '재생'} data-testid="play">
+        {playing ? <IconPause size={22} /> : <IconPlay size={22} />}
       </button>
-      <button className={btn} disabled={!song} onClick={() => session.stop()} aria-label="처음으로">■</button>
+      <button className={btn} disabled={!song} onClick={() => session.stop()} aria-label="처음으로"><IconStop size={18} /></button>
       <input
         ref={seekRef}
         type="range"
@@ -78,7 +79,7 @@ export function TransportBar({ snap }: { snap: SessionSnapshot }) {
       <label className="flex items-center gap-1 text-label text-ink-muted">
         <span className="hidden md:inline">속도</span>
         <select
-          className="h-12 rounded-control border border-line bg-surface px-2 text-label text-ink"
+          className="h-12 rounded-control border-0 bg-surface-2 px-2.5 text-label font-semibold text-ink"
           value={snap.tempoScale}
           onChange={(e) => session.setTempoScale(Number(e.target.value))}
           aria-label="재생 속도"

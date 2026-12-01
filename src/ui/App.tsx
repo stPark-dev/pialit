@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App as NativeApp } from '@capacitor/app';
 import { PracticeSession } from '../app/practice-session';
@@ -18,6 +18,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { ErrorBoundary } from './ErrorBoundary';
 import { UpdateBanner } from './UpdateBanner';
 import { backButtonAction } from './platform';
+import { IconHome, IconLesson, IconLibrary, IconQuiz, IconSettings } from './icons';
 
 // VexFlow(악보 폰트 포함)를 쓰는 화면은 처음 열 때만 불러온다
 const QuizScreen = lazy(() => import('./QuizScreen').then((m) => ({ default: m.QuizScreen })));
@@ -25,12 +26,12 @@ const LessonScreen = lazy(() => import('./LessonScreen').then((m) => ({ default:
 
 type Screen = 'today' | 'learn' | 'quiz' | 'library' | 'settings' | 'practice';
 type NavScreen = Exclude<Screen, 'practice'>;
-const NAV: { id: NavScreen; label: string; icon: string }[] = [
-  { id: 'today', label: '오늘', icon: '◎' },
-  { id: 'learn', label: '레슨', icon: '❖' },
-  { id: 'quiz', label: '퀴즈', icon: '♩' },
-  { id: 'library', label: '악보함', icon: '▤' },
-  { id: 'settings', label: '설정', icon: '⚙' },
+const NAV: { id: NavScreen; label: string; Icon: (p: { size?: number }) => ReactElement }[] = [
+  { id: 'today', label: '오늘', Icon: IconHome },
+  { id: 'learn', label: '레슨', Icon: IconLesson },
+  { id: 'quiz', label: '퀴즈', Icon: IconQuiz },
+  { id: 'library', label: '악보함', Icon: IconLibrary },
+  { id: 'settings', label: '설정', Icon: IconSettings },
 ];
 const NAV_IDS = new Set<string>(NAV.map((n) => n.id));
 
@@ -137,16 +138,16 @@ export function App() {
             <div className="flex h-full flex-col bg-bg">
             <UpdateBanner />
             <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
-              <nav aria-label="주 메뉴" className="order-last flex border-t border-line bg-surface sm:order-first sm:w-20 sm:flex-col sm:border-r sm:border-t-0 sm:pt-3">
+              <nav aria-label="주 메뉴" className="order-last flex bg-surface shadow-bar sm:order-first sm:w-22 sm:flex-col sm:gap-1 sm:pt-4 sm:shadow-none sm:border-r sm:border-line">
                 {NAV.map((n) => (
                   <button
                     key={n.id}
                     aria-current={screen === n.id ? 'page' : undefined}
                     onClick={() => go(n.id)}
-                    className="flex h-14 flex-1 flex-col items-center justify-center gap-0.5 text-caption font-semibold text-ink-muted aria-[current=page]:text-accent sm:h-16 sm:flex-none"
+                    className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-medium text-ink-muted aria-[current=page]:font-bold transition-colors motion-safe:active:scale-95 aria-[current=page]:text-accent sm:h-18 sm:flex-none"
                     data-testid={`nav-${n.id}`}
                   >
-                    <span aria-hidden="true" className="text-title leading-none">{n.icon}</span>
+                    <n.Icon size={24} />
                     {n.label}
                   </button>
                 ))}

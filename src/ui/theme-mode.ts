@@ -13,7 +13,7 @@ export function getThemeMode(): ThemeMode {
   }
 }
 
-const THEME_COLOR = { light: '#F7F5F0', dark: '#0D1015' } as const;
+const THEME_COLOR = { light: '#F2F4F6', dark: '#0B0E14' } as const;
 
 export function applyThemeMode(mode: ThemeMode): void {
   const root = document.documentElement;

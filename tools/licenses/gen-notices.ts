@@ -3,8 +3,9 @@
  * (devDependencies 제외, 전이 의존성 포함). 의존성이 바뀌면 다시 실행한다.
  */
 import { execSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { findLicenseFile } from './find-license';
 
 const dirs = execSync('npm ls --omit=dev --all --parseable', { encoding: 'utf8' }).trim().split('\n').slice(1);
 const seen = new Set<string>();
@@ -14,14 +15,14 @@ for (const d of dirs) {
   const id = `${pkg.name}@${pkg.version}`;
   if (seen.has(id) || pkg.name.startsWith('@types/')) continue;
   seen.add(id);
-  const file = readdirSync(d).find((f) => /^(licen[cs]e|copying)(\.|$)/i.test(f));
+  const file = findLicenseFile(d);
   const repo = typeof pkg.repository === 'string' ? pkg.repository : (pkg.repository?.url ?? '');
   entries.push({
     name: pkg.name,
     version: pkg.version,
     license: typeof pkg.license === 'string' ? pkg.license : JSON.stringify(pkg.license ?? pkg.licenses),
     repo: repo.replace(/^git\+/, '').replace(/\.git$/, ''),
-    text: file && existsSync(join(d, file)) ? readFileSync(join(d, file), 'utf8').trim() : '(패키지에 라이선스 파일이 없음 — package.json의 license 필드 기준)',
+    text: file ? readFileSync(file, 'utf8').trim() : '(패키지에 라이선스 파일이 없음 — package.json의 license 필드 기준)',
   });
 }
 entries.sort((a, b) => a.name.localeCompare(b.name));

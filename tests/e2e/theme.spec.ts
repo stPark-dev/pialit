@@ -9,7 +9,7 @@ for (const scheme of ['light', 'dark'] as const) {
   test(`E2E-10 ${scheme}: 악보는 밝은 종이·악보 잉크, 검은 건반은 어둡게, 브랜드 배경`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/#/library');
-    await expect(page.locator('body')).toHaveCSS('background-color', rgb(scheme === 'light' ? '#F7F5F0' : '#0D1015'));
+    await expect(page.locator('body')).toHaveCSS('background-color', rgb(scheme === 'light' ? '#F2F4F6' : '#0B0E14'));
     await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
     await expect(page.getByTestId('sheet').locator('svg')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('sheet')).toHaveCSS('background-color', rgb('#FFFCF6'));

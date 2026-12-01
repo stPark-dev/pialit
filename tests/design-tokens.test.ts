@@ -10,8 +10,8 @@ const darkMedia = readTokens(css, /:root:not\(\.light\)\s*\{/);
 
 /** DESIGN.md §5.1 브랜드 기본 토큰 (조정이 필요하면 DESIGN.md와 함께 바꾼다) */
 const BRAND = {
-  light: { bg: '#F7F5F0', surface: '#FFFFFF', 'surface-2': '#EFEEE9', ink: '#141820', 'ink-muted': '#586170', line: '#D8DCE2', accent: '#1459CF', 'on-accent': '#FFFFFF', 'score-paper': '#FFFCF6', 'score-ink': '#16191F' },
-  dark: { bg: '#0D1015', surface: '#171C24', 'surface-2': '#212834', ink: '#F7F5F0', 'ink-muted': '#ABB5C5', line: '#343D4A', accent: '#6CA5FF', 'on-accent': '#0D1015', 'score-paper': '#FFFCF6', 'score-ink': '#16191F' },
+  light: { bg: '#F2F4F6', surface: '#FFFFFF', 'surface-2': '#EAEDF1', ink: '#191F28', 'ink-muted': '#4E5968', line: '#E5E8EB', accent: '#1764F0', 'on-accent': '#FFFFFF', 'accent-weak': '#E8F0FE', 'on-accent-weak': '#1454D0', 'score-paper': '#FFFCF6', 'score-ink': '#16191F' },
+  dark: { bg: '#0B0E14', surface: '#161A22', 'surface-2': '#212631', ink: '#F2F4F6', 'ink-muted': '#A3ADBC', line: '#2B313C', accent: '#5B9BFF', 'on-accent': '#0B0E14', 'accent-weak': '#15284A', 'on-accent-weak': '#7DB0FF', 'score-paper': '#FFFCF6', 'score-ink': '#16191F' },
 };
 
 describe('디자인 토큰 (DESIGN.md §5.1, §13)', () => {

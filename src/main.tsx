@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './ui/App';
+// Pretendard(OFL-1.1): 화면에 나온 글자의 조각 파일만 받는다
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 import './styles/app.css';
 import { applyThemeMode, getThemeMode } from './ui/theme-mode';
 

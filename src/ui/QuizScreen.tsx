@@ -11,9 +11,9 @@ import { isButtonTarget, isTypingTarget } from './dom';
 const TYPE_LABEL: Record<QuizType, string> = { T01: '계이름 맞히기', T02: '건반 누르기', T03: '음표 고르기' };
 const CLEF_LABEL: Record<Clef, string> = { treble: '높은음자리표', bass: '낮은음자리표' };
 const NAMING_LABEL: Record<NamingSystem, string> = { solfege: '도레미', letter: 'C D E', german: 'C D E (H)' };
-const chip = 'h-11 rounded-control border border-line px-4 text-label font-semibold aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-on-accent';
-const primary = 'h-12 rounded-control bg-accent px-6 text-body font-semibold text-on-accent disabled:opacity-40';
-const secondary = 'h-12 rounded-control border border-line px-6 text-body font-medium';
+const chip = 'seg';
+const primary = 'btn btn-primary';
+const secondary = 'btn btn-ghost';
 const sec = (ms: number) => `${(ms / 1000).toFixed(1)}초`;
 const nameOf = (key: string, naming: NamingSystem) => {
   const m = /:(treble|bass):([A-G])(-?\d+)$/.exec(key);
@@ -37,7 +37,7 @@ export function QuizScreen() {
     };
   }, [quiz]);
   return (
-    <div className="mx-auto flex h-full max-w-4xl flex-col overflow-auto p-4 sm:p-6">
+    <div className="mx-auto flex h-full max-w-4xl flex-col overflow-auto px-4 pt-6 pb-6 sm:px-6">
       {snap.error && <div className="mb-3 text-label text-err" role="alert">✕ {snap.error}</div>}
       {snap.phase === 'idle' && <QuizHome />}
       {(snap.phase === 'question' || snap.phase === 'feedback') && <QuizRunner />}
@@ -52,9 +52,9 @@ function QuizHome() {
   const snap = useQuizSnapshot();
   const s = snap.settings;
   return (
-    <div className="flex flex-col gap-6">
-      <section className="rounded-card border border-line bg-surface p-5 shadow-card">
-        <h1 className="text-screen font-semibold">악보 읽기 퀴즈</h1>
+    <div className="flex flex-col gap-3">
+      <h1 className="px-1 pb-2 text-screen font-bold">악보 읽기 퀴즈</h1>
+      <section className="card p-6">
         <p className="mt-1 text-label text-ink-muted">
           자주 틀리거나 느린 음을 더 자주, 익숙한 음은 간격을 두고 다시 냅니다.
           {snap.dueCount > 0 ? ` 지금 복습할 문제 ${snap.dueCount}개.` : ''}
@@ -76,26 +76,26 @@ function QuizHome() {
             덧줄 포함
           </button>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-4 text-label">
-          <label className="flex items-center gap-2">
+        <div className="mt-5 flex flex-col gap-3 text-body">
+          <label className="flex items-center justify-between gap-3 font-medium">
             문제 수
-            <select className="h-11 rounded-control border border-line bg-surface px-2" value={s.sessionLength} onChange={(e) => void quiz.updateSettings({ sessionLength: Number(e.target.value) })}>
+            <select className="h-11 rounded-control border-0 bg-surface-2 px-3 font-semibold text-ink" value={s.sessionLength} onChange={(e) => void quiz.updateSettings({ sessionLength: Number(e.target.value) })}>
               {[10, 20, 30].map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </label>
-          <label className="flex items-center gap-2">
+          <label className="flex items-center justify-between gap-3 font-medium">
             계이름 표기
-            <select className="h-11 rounded-control border border-line bg-surface px-2" value={s.naming} onChange={(e) => void quiz.updateSettings({ naming: e.target.value as NamingSystem })}>
+            <select className="h-11 rounded-control border-0 bg-surface-2 px-3 font-semibold text-ink" value={s.naming} onChange={(e) => void quiz.updateSettings({ naming: e.target.value as NamingSystem })}>
               {(Object.keys(NAMING_LABEL) as NamingSystem[]).map((n) => <option key={n} value={n}>{NAMING_LABEL[n]}</option>)}
             </select>
           </label>
-          <label className="flex h-11 items-center gap-2">
-            <input type="checkbox" className="h-5 w-5 accent-[var(--accent)]" checked={s.autoAdvance} onChange={(e) => void quiz.updateSettings({ autoAdvance: e.target.checked })} />
+          <label className="flex items-center justify-between gap-3 font-medium">
             정답 후 자동 진행
+            <input type="checkbox" className="switch" checked={s.autoAdvance} onChange={(e) => void quiz.updateSettings({ autoAdvance: e.target.checked })} />
           </label>
         </div>
         <button
-          className={`${primary} mt-5`}
+          className={`${primary} btn-lg mt-6`}
           disabled={!snap.ready}
           data-testid="quiz-start"
           onClick={() => {
@@ -115,8 +115,8 @@ function MasteryHeatmap() {
   const snap = useQuizSnapshot();
   const naming = snap.settings.naming;
   return (
-    <section className="rounded-card border border-line bg-surface p-5 shadow-card" aria-labelledby="mastery-title">
-      <h2 id="mastery-title" className="text-title font-semibold">음별 숙련도</h2>
+    <section className="card p-6" aria-labelledby="mastery-title">
+      <h2 id="mastery-title" className="section-title">음별 숙련도</h2>
       <p className="text-label text-ink-muted">정답률(%)과 푼 횟수. 아직 안 푼 음은 비어 있습니다.</p>
       {(['treble', 'bass'] as const).map((clef) => {
         const m = masteryByNote(snap.states, clef);
@@ -128,10 +128,10 @@ function MasteryHeatmap() {
               {notes.map((n) => {
                 const s = m.get(n.midi);
                 const pct = s ? Math.round(s.accuracy * 100) : null;
-                const tone = pct === null ? 'border-line' : pct >= 80 ? 'border-ok' : pct >= 50 ? 'border-review' : 'border-err';
+                const tone = pct === null ? 'border-transparent bg-surface-2' : pct >= 80 ? 'border-ok' : pct >= 50 ? 'border-review' : 'border-err';
                 const mark = pct === null ? '' : pct >= 80 ? '✓' : pct >= 50 ? '?' : '✕';
                 return (
-                  <li key={n.midi} className={`rounded-control border-2 ${tone} px-1 py-1.5 text-center`} title={s ? `응답 시간 중앙값 ${sec(s.medianMs)}` : undefined}>
+                  <li key={n.midi} className={`rounded-[12px] border-2 ${tone} px-1 py-2 text-center`} title={s ? `응답 시간 중앙값 ${sec(s.medianMs)}` : undefined}>
                     <div className="text-label font-semibold">{noteName(n.step, naming)}{n.octave}</div>
                     <div className="tabular text-caption text-ink-muted">{pct === null ? '—' : `${mark} ${pct}% · ${s!.attempts}`}</div>
                   </li>
@@ -201,7 +201,7 @@ function QuizRunner() {
       <div className="flex w-full items-center justify-between text-label text-ink-muted">
         <span className="tabular" data-testid="quiz-progress">{snap.position} / {snap.length}</span>
         <span>{TYPE_LABEL[item.type]} · {CLEF_LABEL[item.clef]}</span>
-        <button className="h-11 rounded-control px-3 hover:bg-surface-2" onClick={() => quiz.quit()}>그만하기</button>
+        <button className="btn btn-plain btn-sm" onClick={() => quiz.quit()}>그만하기</button>
       </div>
 
       {item.type !== 'T03' && <StaffNote clef={item.clef} note={item.note} />}
@@ -217,7 +217,7 @@ function QuizRunner() {
                 key={step}
                 disabled={feedback}
                 onClick={() => void quiz.answer({ kind: 'step', step })}
-                className={`h-14 rounded-control border text-title font-semibold disabled:cursor-default ${isAnswer ? 'border-transparent bg-ok text-on-accent' : isWrong ? 'border-transparent bg-err text-on-accent' : 'border-line bg-surface'}`}
+                className={`h-16 rounded-control text-title font-bold shadow-card transition motion-safe:active:scale-95 disabled:cursor-default ${isAnswer ? 'bg-ok text-on-accent' : isWrong ? 'bg-err text-on-accent' : 'bg-surface'}`}
                 aria-keyshortcuts={String(i + 1)}
                 data-testid={`answer-${step}`}
               >
@@ -245,7 +245,7 @@ function QuizRunner() {
                 key={`${c.step}${c.octave}`}
                 disabled={feedback}
                 onClick={() => void quiz.answer({ kind: 'note', step: c.step, octave: c.octave })}
-                className={`relative rounded-card border-4 p-1 ${isAnswer ? 'border-ok' : isWrong ? 'border-err' : 'border-transparent'}`}
+                className={`relative rounded-card border-4 bg-score-paper p-1 shadow-card transition motion-safe:active:scale-[0.98] ${isAnswer ? 'border-ok' : isWrong ? 'border-err' : 'border-transparent'}`}
                 aria-label={`보기 ${i + 1}: ${describeNote(c, item.clef)}${isAnswer ? ', 정답' : isWrong ? ', 고른 답' : ''}`}
                 aria-keyshortcuts={String(i + 1)}
                 data-testid="choice"
@@ -262,12 +262,12 @@ function QuizRunner() {
         {feedback && last && (
           last.correct ? (
             <div className="flex flex-col items-center gap-2">
-              <p className="text-title font-semibold text-ok">✓ 정답 · {last.timed ? sec(last.responseMs) : '시간 측정 제외'}</p>
+              <p className="text-title font-bold text-ok">✓ 정답 · {last.timed ? sec(last.responseMs) : '시간 측정 제외'}</p>
               {!snap.settings.autoAdvance && <button className={primary} onClick={() => quiz.next()} autoFocus>다음</button>}
             </div>
           ) : (
             <div className="flex flex-col items-center gap-2">
-              <p className="text-title font-semibold text-err">✕ 오답 — 정답은 {noteName(item.note.step, naming)}{item.note.octave}</p>
+              <p className="text-title font-bold text-err">✕ 오답 — 정답은 {noteName(item.note.step, naming)}{item.note.octave}</p>
               <button className={primary} onClick={() => quiz.next()} autoFocus>다음</button>
             </div>
           )
@@ -284,23 +284,23 @@ function QuizSummary() {
   const naming = snap.settings.naming;
   return (
     <section className="flex flex-col gap-4" data-testid="quiz-summary">
-      <h1 className="text-screen font-semibold">세션 결과</h1>
+      <h1 className="px-1 text-screen font-bold">세션 결과</h1>
       <div className="tabular grid grid-cols-3 gap-3">
         {[
           ['정답률', `${Math.round((s.correct / Math.max(1, s.total)) * 100)}%`],
           ['맞힌 문제', `${s.correct} / ${s.total}`],
           ['응답 시간 중앙값', sec(s.medianMs)],
         ].map(([k, v]) => (
-          <div key={k} className="rounded-card border border-line bg-surface p-4">
+          <div key={k} className="card p-4">
             <div className="text-label text-ink-muted">{k}</div>
-            <div className="text-screen font-semibold">{v}</div>
+            <div className="text-screen font-bold">{v}</div>
           </div>
         ))}
       </div>
       {s.wrongKeys.length > 0 && <p className="text-body">✕ 틀린 음: {s.wrongKeys.map((k) => nameOf(k, naming)).join(', ')} — 다음 세션에서 먼저 다시 냅니다.</p>}
       {s.slowKeys.length > 0 && <p className="text-body text-ink-muted">느렸던 음: {s.slowKeys.map((k) => nameOf(k, naming)).join(', ')}</p>}
       <p className="text-label text-ink-muted">지금 복습할 문제 {snap.dueCount}개</p>
-      <div className="flex gap-3">
+      <div className="grid grid-cols-2 gap-2">
         <button className={primary} onClick={() => void quiz.start()}>한 번 더</button>
         <button className={secondary} onClick={() => quiz.quit()}>퀴즈 홈</button>
       </div>

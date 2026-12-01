@@ -22,7 +22,7 @@ export function StatusLine() {
   for (const w of snap.warnings) parts.push({ text: w, tone: 'muted' });
   if (!parts.length) return null;
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-1.5 text-label" data-testid="status">
+    <div className="flex flex-wrap gap-x-3 gap-y-1 bg-surface px-4 pb-2 text-caption font-medium" data-testid="status">
       {parts.map((p, i) => (
         <span key={i} className={p.tone === 'review' ? 'text-review' : 'text-ink-muted'}>
           {p.tone === 'review' ? '? ' : ''}

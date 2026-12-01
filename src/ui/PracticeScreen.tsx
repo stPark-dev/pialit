@@ -5,6 +5,7 @@ import { keyboardRange } from './keyboard-range';
 import { PianoRollCanvas } from './PianoRollCanvas';
 import { VirtualKeyboard } from './VirtualKeyboard';
 import { TransportBar } from './TransportBar';
+import { IconBack } from './icons';
 import { StatusLine } from './StatusLine';
 import { PracticeBar, PracticeStatus } from './PracticeBar';
 import { FingeringPanel } from './FingeringPanel';
@@ -47,13 +48,13 @@ export function PracticeScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="flex h-full flex-col bg-bg">
-      <header className="flex h-12 items-center gap-2 border-b border-line px-2 sm:px-4">
-        <button className="h-10 rounded-control px-3 text-label font-medium hover:bg-surface-2" onClick={onBack} aria-label="악보함으로 돌아가기">
-          ← <span className="hidden sm:inline">악보함</span>
+      <header className="flex h-14 items-center gap-1.5 bg-surface px-2 sm:px-4">
+        <button className="btn btn-plain btn-sm px-2 text-ink" onClick={onBack} aria-label="악보함으로 돌아가기">
+          <IconBack size={22} /> <span className="hidden sm:inline">악보함</span>
         </button>
-        <h1 className="min-w-0 flex-1 truncate text-title font-semibold" data-testid="title">{snap.title ?? ''}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-title font-bold" data-testid="title">{snap.title ?? ''}</h1>
         <button
-          className="h-10 rounded-control px-3 text-label font-medium hover:bg-surface-2 disabled:opacity-40"
+          className="btn btn-plain btn-sm"
           onClick={exportScore}
           disabled={!hasScore || !snap.fingering}
           title={hasScore ? '손가락 번호를 넣은 MusicXML로 저장' : 'MIDI 곡은 아직 악보로 내보낼 수 없습니다'}
@@ -61,13 +62,13 @@ export function PracticeScreen({ onBack }: { onBack: () => void }) {
         >
           내보내기
         </button>
-        <div className="flex rounded-control border border-line p-0.5" role="group" aria-label="보기">
+        <div className="segmented" role="group" aria-label="보기">
           {VIEWS.map((v) => {
             const disabled = v.needsScore && !hasScore;
             return (
               <button
                 key={v.id}
-                className="h-9 min-w-12 rounded-[6px] px-3 text-label font-semibold text-ink-muted aria-pressed:bg-accent aria-pressed:text-on-accent disabled:opacity-40"
+                className="segmented-item"
                 aria-pressed={snap.view === v.id && !disabled}
                 disabled={disabled}
                 title={disabled ? 'MIDI 파일의 악보 보기는 아직 지원하지 않습니다' : undefined}
@@ -99,7 +100,7 @@ export function PracticeScreen({ onBack }: { onBack: () => void }) {
         )}
       </main>
       <FingeringPanel snap={snap} naming={(m) => keyName(m, naming)} />
-      <div className="h-[18vh] max-h-44 min-h-24 border-t border-line bg-surface-2">
+      <div className="h-[18vh] max-h-44 min-h-24 bg-surface-2">
         <VirtualKeyboard layout={layout} snap={snap} />
       </div>
       <PracticeBar snap={snap} />

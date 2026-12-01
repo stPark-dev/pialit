@@ -21,8 +21,8 @@ export default defineConfig({
         start_url: '/#/today',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#F7F5F0',
-        theme_color: '#F7F5F0',
+        background_color: '#F2F4F6',
+        theme_color: '#F2F4F6',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -34,6 +34,11 @@ export default defineConfig({
         // OSMD·VexFlow 청크가 커서 기본 한도(2MB)를 넘는다
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: '/index.html',
+        // Pretendard 글자 조각(92개, 3MB)은 미리 받지 않고, 화면에 쓰인 조각만 처음 쓸 때 캐시
+        globIgnores: ['**/PretendardVariable.subset.*'],
+        runtimeCaching: [
+          { urlPattern: /PretendardVariable\.subset\.[^/]+\.woff2$/, handler: 'CacheFirst', options: { cacheName: 'pialit-fonts', expiration: { maxEntries: 120 } } },
+        ],
       },
     }),
   ],

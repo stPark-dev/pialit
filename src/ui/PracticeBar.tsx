@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { IconNext, IconPrev } from './icons';
 import { useSession } from './session-context';
 import type { SessionSnapshot } from '../app/practice-session';
 import type { PracticeMode } from '../app/practice-coach';
@@ -10,7 +11,7 @@ const MODES: { id: PracticeMode; label: string; hint: string }[] = [
   { id: 'follow', label: '따라 치기', hint: '정해진 속도로 진행하며 내가 친 음을 평가합니다' },
   { id: 'wait', label: '대기', hint: '맞는 음을 칠 때까지 기다립니다' },
 ];
-const chip = 'inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line px-3 text-label font-semibold aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-on-accent disabled:opacity-40';
+const chip = 'seg';
 
 /** 연습 도구: 모드, 메트로놈, 구간 반복(A·B, 마디 단위), 마디 이동 */
 export function PracticeBar({ snap }: { snap: SessionSnapshot }) {
@@ -52,12 +53,12 @@ export function PracticeBar({ snap }: { snap: SessionSnapshot }) {
 
   const loopLabel = (b: number) => (song ? measureAt(song.measures, b) + 1 : 0);
   return (
-    <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface px-2 py-1.5 sm:px-4" data-testid="practice-bar">
-      <div className="flex rounded-control border border-line p-0.5" role="group" aria-label="연습 모드">
+    <div className="flex flex-wrap items-center gap-2 bg-surface px-3 pt-2 pb-1 sm:px-4" data-testid="practice-bar">
+      <div className="segmented" role="group" aria-label="연습 모드">
         {MODES.map((m) => (
           <button
             key={m.id}
-            className="h-10 rounded-[6px] px-3 text-label font-semibold text-ink-muted aria-pressed:bg-accent aria-pressed:text-on-accent"
+            className="segmented-item"
             aria-pressed={snap.mode === m.id}
             title={m.hint}
             onClick={() => session.setMode(m.id)}
@@ -67,15 +68,15 @@ export function PracticeBar({ snap }: { snap: SessionSnapshot }) {
           </button>
         ))}
       </div>
-      <button className={chip} disabled={!song} onClick={() => session.seekMeasure(-1)} aria-label="이전 마디" aria-keyshortcuts="ArrowLeft">◀</button>
+      <button className={chip} disabled={!song} onClick={() => session.seekMeasure(-1)} aria-label="이전 마디" aria-keyshortcuts="ArrowLeft"><IconPrev size={20} /></button>
       <span ref={measureRef} className="tabular min-w-20 text-center text-label text-ink-muted" data-testid="measure">—</span>
-      <button className={chip} disabled={!song} onClick={() => session.seekMeasure(1)} aria-label="다음 마디" aria-keyshortcuts="ArrowRight">▶</button>
+      <button className={chip} disabled={!song} onClick={() => session.seekMeasure(1)} aria-label="다음 마디" aria-keyshortcuts="ArrowRight"><IconNext size={20} /></button>
       <div className="flex items-center gap-1" role="group" aria-label="구간 반복">
         <button className={chip} disabled={!song} onClick={() => session.setLoopA()} aria-keyshortcuts="[" title="지금 마디를 구간 시작으로">A</button>
         <button className={chip} disabled={!song} onClick={() => session.setLoopB()} aria-keyshortcuts="]" title="지금 마디를 구간 끝으로">B</button>
         {snap.loop ? (
           <button className={chip} onClick={() => session.clearLoop()} data-testid="loop-clear">
-            🔁 {loopLabel(snap.loop.startBeat)}–{loopLabel(snap.loop.endBeat - 1e-6)}마디 해제
+            구간 {loopLabel(snap.loop.startBeat)}–{loopLabel(snap.loop.endBeat - 1e-6)}마디 해제
           </button>
         ) : (
           <span className="text-caption text-ink-muted">구간 없음</span>

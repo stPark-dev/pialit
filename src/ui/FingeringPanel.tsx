@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { IconClose, IconNext, IconPrev } from './icons';
 import { useSession } from './session-context';
 import { editorKeyAction } from './fingering-keys';
 import { isTypingTarget } from './dom';
@@ -6,8 +7,7 @@ import { measureAt } from '../core/model/measures';
 import { FINGERS, type Finger } from '../core/fingering/types';
 import type { SessionSnapshot } from '../app/practice-session';
 
-const btn =
-  'inline-flex h-11 min-w-11 items-center justify-center rounded-control border border-line px-3 text-label font-semibold hover:bg-surface-2 aria-pressed:border-transparent aria-pressed:bg-accent aria-pressed:text-on-accent disabled:opacity-40';
+const btn = 'seg';
 
 /** 운지 편집 (LIB-08·09, FNG-05·07·08): 선택한 음의 번호 고정·해제, 손 바꾸기, 다른 선택지와 이유, 마디 다시 계산 */
 export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming: (midi: number) => string }) {
@@ -51,9 +51,9 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
   const editedCount = Object.keys(snap.edits?.fingering ?? {}).length + Object.keys(snap.edits?.hand ?? {}).length;
 
   return (
-    <section className="border-t border-line bg-surface px-2 py-2 sm:px-4" aria-label="손가락 번호 고치기" data-testid="fingering-panel">
+    <section className="rounded-t-card bg-surface px-3 py-3 shadow-bar sm:px-4" aria-label="손가락 번호 고치기" data-testid="fingering-panel">
       <div className="flex flex-wrap items-center gap-2">
-        <button className={btn} onClick={() => session.selectAdjacent(-1)} aria-label="이전 음 (,)">◀</button>
+        <button className={btn} onClick={() => session.selectAdjacent(-1)} aria-label="이전 음 (,)"><IconPrev size={20} /></button>
         <p className="min-w-0 flex-1 text-label" data-testid="edit-selected">
           <span aria-live="polite">
             <strong>{naming(note.midi)}</strong> · {note.hand === 'R' ? '오른손' : '왼손'} · {measure + 1}마디 ·{' '}
@@ -63,8 +63,8 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
           </span>
           {snap.fingeringState === 'computing' && <span className="ml-1 text-ink-muted">다시 계산 중…</span>}
         </p>
-        <button className={btn} onClick={() => session.selectAdjacent(1)} aria-label="다음 음 (.)">▶</button>
-        <button className={btn} onClick={() => session.select(null)} aria-label="닫기 (Esc)">✕</button>
+        <button className={btn} onClick={() => session.selectAdjacent(1)} aria-label="다음 음 (.)"><IconNext size={20} /></button>
+        <button className={btn} onClick={() => session.select(null)} aria-label="닫기 (Esc)"><IconClose size={20} /></button>
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-2">

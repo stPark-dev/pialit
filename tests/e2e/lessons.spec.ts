@@ -46,7 +46,7 @@ test('레슨: 순서대로 치기는 진행 표시, 체크리스트는 모두 �
   await expect(page.getByTestId('try-feedback')).toContainText('2 / 3');
   await page.locator('[data-midi="72"]').dispatchEvent('pointerdown');
   await expect(page.getByTestId('try-feedback')).toContainText('✓');
-  await page.getByRole('button', { name: '← 레슨 목록' }).click();
+  await page.getByRole('button', { name: '레슨 목록' }).click();
   await page.getByTestId('lesson-fingering-1').click();
   await expect(page.getByTestId('hand-diagram')).toBeVisible();
   await page.getByTestId('lesson-next').click();
@@ -82,7 +82,7 @@ test('설정: 테마 선택은 새로고침 후에도 유지', async ({ page }) 
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.reload();
   await expect(page.locator('html')).toHaveClass(/dark/);
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(13, 16, 21)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(11, 14, 20)'); // --bg 다크 #0B0E14
   await page.getByRole('radio', { name: '시스템 설정 따름' }).check();
   await expect(page.locator('html')).not.toHaveClass(/dark/);
 });
