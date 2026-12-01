@@ -102,7 +102,7 @@ test('설정: 백업 내보내기 → 전체 초기화 → 가져오기로 복�
   await page.getByTestId('settings-confirm-confirm').click();
   await expect(page.getByText('✓ 전체 초기화 완료')).toBeVisible();
   await page.getByTestId('nav-library').click();
-  await expect(page.getByText('아직 등록한 곡이 없습니다')).toBeVisible();
+  await expect(page.getByText('아직 등록한 곡이 없어요')).toBeVisible();
   await page.getByTestId('nav-settings').click();
   await page.getByTestId('backup-file').setInputFiles(file);
   await page.getByTestId('settings-confirm-confirm').click();

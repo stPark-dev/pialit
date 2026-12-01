@@ -116,7 +116,7 @@ export function TodayScreen({ go }: { go: (screen: 'quiz' | 'library' | 'practic
           week !== null && week.length > 0 ? (
             <WeekStat count={week.length} pct={Math.round((correct / week.length) * 100)} />
           ) : (
-            <p className="tabular mt-1 text-title font-bold" data-oneline>{week === null ? '불러오는 중…' : '아직 푼 문제가 없습니다.'}</p>
+            <p className="tabular mt-1 text-title font-bold" data-oneline>{week === null ? '불러오는 중…' : '아직 푼 문제가 없어요'}</p>
           )
         )}
       </section>

@@ -85,8 +85,9 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
         {songs && songs.length === 0 && (
           <div className="card mx-auto mt-6 max-w-md p-8 text-center text-ink-muted">
             <IconLibrary size={40} className="mx-auto text-accent" />
-            <p className="mt-3 text-title font-bold text-ink">아직 등록한 곡이 없습니다</p>
-            <p className="mt-2 text-label" data-oneline>MIDI·MusicXML·MXL 파일을 추가하세요</p>
+            <p className="mt-3 text-title font-bold text-ink">아직 등록한 곡이 없어요</p>
+            <p className="mt-2 text-label" data-oneline>.mid · .musicxml · .xml · .mxl 지원</p>
+            <p className="text-label" data-oneline>여기에 끌어다 놓아도 돼요</p>
             <p className="text-label" data-oneline>원본은 이 기기에만 저장돼요</p>
           </div>
         )}

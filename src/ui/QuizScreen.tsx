@@ -124,7 +124,7 @@ function MasteryHeatmap() {
   return (
     <section className="card p-6" aria-labelledby="mastery-title">
       <h2 id="mastery-title" className="section-title">음별 숙련도</h2>
-      <p className="text-label text-ink-muted" data-oneline>정답률과 푼 횟수 · 안 푼 음은 —</p>
+      <p className="text-label text-ink-muted" data-oneline>정답률과 푼 횟수 · 빈 칸은 안 푼 음</p>
       {(['treble', 'bass'] as const).map((clef) => {
         const m = masteryByNote(snap.states, clef);
         const notes = buildPool({ types: ['T01'], clefs: [clef], includeLedger: true }).map((i) => i.note);

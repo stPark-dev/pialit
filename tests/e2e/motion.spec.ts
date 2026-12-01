@@ -183,6 +183,7 @@ test.describe('동작 줄이기 (DESIGN.md §5.4.5)', () => {
     await expect(page.locator('html')).toHaveClass(/reduce-motion/);
     await expect(page.getByLabel('동작 줄이기')).toBeChecked();
     const btn = page.getByRole('button', { name: '백업 내보내기' });
+    await btn.scrollIntoViewIfNeeded();
     const b = await center(btn);
     await page.mouse.move(b.x, b.y);
     await page.mouse.down();
@@ -194,6 +195,7 @@ test.describe('동작 줄이기 (DESIGN.md §5.4.5)', () => {
     await page.goto('/#/settings');
     await motionReady(page);
     const btn = page.getByRole('button', { name: '백업 내보내기' });
+    await btn.scrollIntoViewIfNeeded();
     const b = await center(btn);
     await page.mouse.move(b.x, b.y);
     await page.mouse.down();
@@ -266,7 +268,7 @@ test.describe('리뷰 반영: 모션이 기능을 막지 않음', () => {
     await page.getByTestId('delete-confirm-confirm').focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Enter');
-    await expect(page.getByText('아직 등록한 곡이 없습니다')).toBeVisible();
+    await expect(page.getByText('아직 등록한 곡이 없어요')).toBeVisible();
     expect(await page.evaluate(() => (window as any).__removes)).toBe(1);
   });
 

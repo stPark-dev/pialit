@@ -4,7 +4,7 @@
   "order": 5,
   "version": 1,
   "title": "옥타브",
-  "summary": "8음마다 같은 이름 반복",
+  "summary": "한 옥타브마다 같은 이름 반복",
   "steps": [
     {
       "kind": "explain",

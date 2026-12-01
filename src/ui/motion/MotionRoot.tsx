@@ -6,7 +6,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { LazyMotion, MotionConfig, useReducedMotion } from 'motion/react';
 
 let featuresPromise: Promise<typeof import('./features').default> | null = null;
-const loadFeatures = () => (featuresPromise ??= import('./features').then((r) => r.default));
+// 못 받으면 영원히 기다리는 약속을 돌려 LazyMotion 쪽 처리되지 않은 오류를 막는다 (화면은 정적으로 그대로 동작)
+const loadFeatures = () =>
+  (featuresPromise ??= import('./features').then(
+    (r) => r.default,
+    () => new Promise<never>(() => {}),
+  ));
 
 /** 애니메이션 기능 조각을 받았는지. 받기 전(또는 실패)에는 모든 모션 컴포넌트가 최종 모습으로 바로 그려진다 (리뷰 H1) */
 const MotionReady = createContext(false);

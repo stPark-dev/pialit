@@ -65,21 +65,29 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
       <div className="flex flex-wrap items-center gap-2">
         <button className={btn} onClick={() => session.selectAdjacent(-1)} aria-label="이전 음 (,)"><IconPrev size={20} /></button>
         {/* 두 줄로 나눠 정리: 음·번호(굵게) / 손·마디·출처(작게) — 한 문장이 꺾이지 않게 */}
-        <div className="min-w-0 flex-1" data-testid="edit-selected" aria-live="polite">
-          <p className="text-body" data-oneline>
-            <strong>{naming(note.midi)}</strong> · {finger ? <strong>{finger}번</strong> : '—'}
-            {review && !locked && <span className="ml-1.5 text-label font-semibold text-review">? 확인 필요</span>}
-          </p>
-          <p className="text-caption text-ink-muted" data-oneline>
-            {note.hand === 'R' ? '오른손' : '왼손'} · {measure + 1}마디 · {source}
-            {snap.fingeringState === 'computing' && ' · 다시 계산 중…'}
-          </p>
+        <div className="min-w-0 flex-1" data-testid="edit-selected">
+          <div aria-live="polite">
+            <p className="text-body" data-oneline>
+              <strong>{naming(note.midi)}</strong> · {finger ? <strong>{finger}번</strong> : '—'}
+              {review && !locked && (
+                <span className="ml-1.5 text-label font-semibold text-review">
+                  <span aria-hidden="true">?</span> 확인 필요
+                </span>
+              )}
+            </p>
+            <p className="text-caption text-ink-muted" data-oneline>
+              {note.hand === 'R' ? '오른손' : '왼손'} · {measure + 1}마디 ·{' '}
+              {/* 다시 계산 중에는 출처 자리에 짧게 (스크린리더가 줄 전체를 다시 읽지 않게 숨김) */}
+              {snap.fingeringState === 'computing' ? <span aria-hidden="true">계산 중…</span> : source}
+            </p>
+            {unsupported && <p className="sr-only">한 손 6음 이상이 동시에 시작해 자동 추천 없음</p>}
+          </div>
         </div>
         <button className={btn} onClick={() => session.selectAdjacent(1)} aria-label="다음 음 (.)"><IconNext size={20} /></button>
         <button className={btn} onClick={() => session.select(null)} aria-label="닫기 (Esc)"><IconClose size={20} /></button>
       </div>
 
-      {unsupported && <p className="mt-1 text-label text-ink-muted">한 손 6음 이상이 동시에 시작해 자동 추천 없음</p>}
+      {unsupported && <p className="mt-1 text-label text-ink-muted" aria-hidden="true">한 손 6음 이상이 동시에 시작해 자동 추천 없음</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <div className="flex gap-1" role="group" aria-label="손가락 번호 고정 (1~5)">
           {FINGERS.map((n: Finger) => (

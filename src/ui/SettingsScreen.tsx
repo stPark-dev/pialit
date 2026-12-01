@@ -86,6 +86,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
           <span>
             <span className="block text-body font-medium">동작 줄이기</span>
             <span className="block text-label text-ink-muted" data-oneline>화면 전환과 움직임을 줄여요</span>
+            <span className="block text-label text-ink-muted" data-oneline>기기 설정이 켜져 있으면 함께 따라요</span>
           </span>
           <input type="checkbox" className="switch" checked={reduceMotion} onChange={(e) => (setReduceMotion(e.target.checked), setMotionPref(e.target.checked ? 'reduce' : 'system'))} />
         </label>
@@ -94,6 +95,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
           <span>
             <span className="block text-body font-medium">햅틱</span>
             <span className="block text-label text-ink-muted" data-oneline>선택·정답·완료 때 가볍게 진동</span>
+            <span className="block text-label text-ink-muted" data-oneline>건반 연주에는 쓰지 않아요</span>
           </span>
           <input
             type="checkbox"
@@ -114,6 +116,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
           <span>
             <span className="block text-body font-medium">정답 후 자동 진행</span>
             <span className="block text-label text-ink-muted" data-oneline>끄면 "다음"을 눌러 넘어가요</span>
+            <span className="block text-label text-ink-muted" data-oneline>스크린리더를 쓰면 꺼 두세요</span>
           </span>
           <input type="checkbox" className="switch" checked={snap.settings.autoAdvance} onChange={(e) => void quiz.updateSettings({ autoAdvance: e.target.checked })} />
         </label>
@@ -121,7 +124,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
       <section className={card} aria-labelledby="set-data">
         <h2 id="set-data" className="section-title">데이터</h2>
         <p className="mt-1 text-label text-ink-muted" data-oneline>모든 데이터는 이 기기에만 저장돼요</p>
-        <p className="text-label text-ink-muted" data-oneline>기기를 바꾸기 전에 백업하세요</p>
+        <p className="text-label text-ink-muted" data-oneline>기기 변경·데이터 삭제 전에 백업하세요</p>
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button className={btn} onClick={() => void exportBackup()} data-testid="backup-export">백업 내보내기</button>
           <button className={btn} onClick={() => fileRef.current?.click()}>백업 가져오기</button>
@@ -162,8 +165,8 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
         </div>
         <ul className="mt-2 flex flex-col gap-1 text-label text-ink-muted">
           <li data-oneline>운지 번호는 자동 추천이에요 (정답 아님)</li>
-          <li data-oneline>MIDI로는 쓴 손가락을 채점하지 않아요</li>
-          <li data-oneline>소스 코드 MIT · 이름·로고 제외</li>
+          <li data-oneline>MIDI로는 누른 손가락을 채점하지 않아요</li>
+          <li data-oneline>소스 코드 MIT · PIALIT 이름·로고 제외</li>
         </ul>
       </section>
       <BottomSheet open={namingOpen} onClose={() => setNamingOpen(false)} title="계이름 표기" description="퀴즈·레슨·건반에 쓰는 음 이름" testId="naming-sheet">
