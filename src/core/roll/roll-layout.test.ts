@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitRollRect, rollRects, fingerLabelY, fingerFontPx, needsChip } from './roll-layout';
+import { hitRollRect, rollRects, fingerLabelY, fingerFontPx } from './roll-layout';
 import { keyboardLayout, keyRect } from '../keyboard/layout';
 import type { SongNote } from '../model/song';
 
@@ -59,56 +59,46 @@ describe('hitRollRect (LIB-08: 롤에서 음 선택)', () => {
   });
 });
 
-describe('fingerLabelY (손가락 번호 위치: 막대의 보이는 부분 가운데)', () => {
-  it('막대가 다 보이면 막대 가운데', () => {
-    expect(fingerLabelY(100, 60, 400)).toBe(130);
+describe('fingerLabelY (손가락 번호 위치: 막대의 보이는 부분 아래쪽 끝 바로 위 — 레퍼런스 디자인)', () => {
+  it('막대가 다 보이면 아래 끝에서 상자 반 높이 + 3px 위', () => {
+    expect(fingerLabelY(100, 60, 400, 0, 16)).toBe(149); // 160 - 8 - 3
   });
-  it('긴 음이 화면 위로 넘치면 보이는 부분의 가운데 (번호가 화면 밖으로 나가지 않음)', () => {
-    expect(fingerLabelY(-200, 300, 400)).toBe(50); // 0~100이 보임
+  it('막대가 건반 쪽으로 넘쳐도 보이는 부분(캔버스 아래 끝) 기준', () => {
+    expect(fingerLabelY(350, 100, 400, 0, 16)).toBe(389);
   });
-  it('막대가 건반에 닿아 아래로 넘쳐도 보이는 부분 가운데', () => {
-    expect(fingerLabelY(350, 100, 400)).toBe(375);
+  it('긴 음이 화면 위로 넘쳐도 아래 끝 기준 (번호는 늘 연주할 순간 쪽에)', () => {
+    expect(fingerLabelY(-200, 300, 400, 0, 16)).toBe(89);
   });
-  it('R/L 표시(막대 위쪽 16px)와 겹치지 않게, 표시가 있을 만큼 큰 막대에서는 그 아래 영역의 가운데', () => {
-    expect(fingerLabelY(100, 40, 400, 16)).toBe(128); // 116~140의 가운데
+  it('짧은 막대는 상자가 들어갈 만큼만 있으면 막대 안에 맞춤', () => {
+    expect(fingerLabelY(100, 18, 400, 0, 16)).toBe(108); // 위 끝 + 8 이상 유지
   });
-  it('작은 글자(좁은 막대)면 번호 상자 높이만큼만 있으면 그림 — 짧은 음에도 번호', () => {
-    expect(fingerLabelY(100, 12, 400, 0, 11)).toBe(106);
-    expect(fingerLabelY(100, 10, 400, 0, 11)).toBeNull();
+  it('글자보다 짧은 막대(짧은 음)도 막대 가운데에 — 외곽선 덕에 막대 밖으로 나가도 읽힘. 8px 미만이면 생략 (번호끼리 겹침은 그릴 때 건너뜀)', () => {
+    expect(fingerLabelY(100, 13, 400, 0, 16)).toBe(106.5);
+    expect(fingerLabelY(100, 9, 400, 0, 16)).toBe(104.5);
+    expect(fingerLabelY(100, 7, 400, 0, 16)).toBeNull();
   });
-  it('보이는 부분이 번호 상자(16px)보다 작으면 그리지 않음 (화면 끝에서 잘린 번호 방지)', () => {
-    expect(fingerLabelY(390, 60, 400)).toBeNull(); // 10px만 보임
-    expect(fingerLabelY(-50, 60, 400)).toBeNull();
-  });
-  it('그릴 때는 번호 상자(±8px)가 항상 화면 안·보이는 부분 안에 들어감', () => {
-    for (const [y, hgt] of [[380, 100], [-84, 100], [0, 16], [300, 200]] as const) {
-      const ty = fingerLabelY(y, hgt, 400)!;
-      expect(ty - 8).toBeGreaterThanOrEqual(Math.max(y, 0));
-      expect(ty + 8).toBeLessThanOrEqual(Math.min(y + hgt, 400));
+  it('그릴 때는 번호 상자가 항상 캔버스 안 (짧은 막대가 건반 쪽·위쪽 끝에 걸려도 잘리지 않게)', () => {
+    for (const [y, hgt] of [[386, 40], [-30, 44], [0, 16], [380, 100], [-84, 100], [300, 200]] as const) {
+      const ty = fingerLabelY(y, hgt, 400, 0, 16);
+      if (ty === null) continue;
+      expect(ty - 8).toBeGreaterThanOrEqual(0);
+      expect(ty + 8).toBeLessThanOrEqual(400);
     }
+    expect(fingerLabelY(386, 40, 400, 0, 16)).toBe(392); // 보이는 386~400 → 가운데 393을 캔버스 안으로
+  });
+  it('R/L 표시 영역(위쪽 16px)과는 겹치지 않음 (실제로 R/L을 그리는 34px 이상 막대)', () => {
+    expect(fingerLabelY(100, 34, 400, 16, 17)).toBe(124.5); // 134-8.5-3 ≥ 116+8.5
+    expect(fingerLabelY(100, 40, 400, 16, 17)).toBe(128.5);
   });
 });
 
-describe('fingerFontPx (막대 폭에 맞춘 손가락 번호 글자 크기)', () => {
-  it('넉넉한 막대는 14px', () => {
-    expect(fingerFontPx(20)).toBe(14);
-    expect(fingerFontPx(14)).toBe(14);
+describe('fingerFontPx (손가락 번호 글자 크기)', () => {
+  it('보통 15px, 아주 좁은 막대(세로 폰·검은 건반)는 조금 작게(최소 12px) — 외곽선이 있어 막대 밖으로 나가도 읽힘', () => {
+    expect(fingerFontPx(20)).toBe(15);
+    expect(fingerFontPx(12)).toBe(14);
+    expect(fingerFontPx(5)).toBe(12);
   });
-  it('좁은 막대(세로 폰·넓은 음역)는 폭에 맞춰 줄이되 최소 9px', () => {
-    expect(fingerFontPx(11)).toBe(11);
-    expect(fingerFontPx(9)).toBe(9);
-    expect(fingerFontPx(7)).toBe(9);
-  });
-  it('검은 건반 막대처럼 아주 좁아도(3px 이상) 9px로 그림 (바탕 칩을 깔아 막대 밖으로 나가도 읽히게)', () => {
-    expect(fingerFontPx(5)).toBe(9);
+  it('3px 미만 막대에는 그리지 않음', () => {
     expect(fingerFontPx(2)).toBeNull();
-  });
-});
-
-describe('needsChip (번호가 막대보다 넓으면 바탕 칩)', () => {
-  it('글자+여백이 막대보다 2px 넘게 넓을 때만', () => {
-    expect(needsChip(12, 8)).toBe(true);
-    expect(needsChip(10, 9)).toBe(false);
-    expect(needsChip(8, 14)).toBe(false);
   });
 });

@@ -44,27 +44,28 @@ export function hitRollRect(rects: readonly RollRect[], x: number, y: number): R
 }
 
 /**
- * 롤 막대 안 손가락 번호의 세로 위치: 화면에 보이는 부분의 가운데.
- * 막대 아래 끝(건반에 닿는 곳)에 두면 건반 위에 겹쳐 잘 안 보이므로 가운데에 둔다.
- * @param topReserve 막대 위쪽에 R/L 표시가 차지하는 높이 (그 아래 영역의 가운데)
+ * 롤 막대 안 손가락 번호의 세로 위치: 보이는 부분의 아래쪽 끝 바로 위 (레퍼런스 디자인 — 번호가 늘 "칠 순간" 쪽에).
+ * 흰 글자 + 어두운 외곽선이라 건반 가까이에서도 읽힌다. 짧은 막대는 상자가 막대 안에 들어가게 올린다.
+ * @param topReserve 막대 위쪽에 R/L 표시가 차지하는 높이 (그와 겹치지 않게)
  * @param boxHeight 번호 상자 높이 (글자 크기 + 2)
- * @returns 그릴 자리가 없으면 null
+ * @returns 그릴 자리가 없으면 null (보이는 막대가 8px 미만)
  */
-export function fingerLabelY(y: number, height: number, canvasHeight: number, topReserve = 0, boxHeight = LABEL_BOX): number | null {
+export function fingerLabelY(y: number, height: number, canvasHeight: number, topReserve = 0, boxHeight = 16): number | null {
   const top = Math.max(y + topReserve, 0);
   const bottom = Math.min(y + height, canvasHeight);
-  // 번호 상자(boxHeight)가 들어갈 자리가 없으면 그리지 않는다 (화면 끝에서 잘린 번호 방지)
-  if (bottom - top < boxHeight) return null;
-  return (top + bottom) / 2;
+  if (bottom - top >= boxHeight) return Math.max(bottom - boxHeight / 2 - 3, top + boxHeight / 2);
+  // 글자보다 짧은 막대(짧은 음): 보이는 막대의 가운데 (R/L 자리 무시 — 짧은 막대엔 R/L이 없거나 좁음). 너무 짧으면 생략
+  const vTop = Math.max(y, 0);
+  if (bottom - vTop < MIN_SHORT_BAR) return null;
+  // 상자가 캔버스 위·아래로 잘리지 않게 안쪽으로
+  return Math.min(Math.max((vTop + bottom) / 2, boxHeight / 2), canvasHeight - boxHeight / 2);
 }
 
-const LABEL_BOX = 16;
+/** 이보다 짧은 막대에는 번호를 생략 (연속된 음의 번호끼리 겹침은 그릴 때 같은 세로줄을 보고 건너뜀) */
+const MIN_SHORT_BAR = 8;
 
-/** 손가락 번호 글자 크기(px): 막대 폭에 맞춰 14px에서 최소 9px까지 (3px 미만 막대에는 그리지 않음) */
+/** 손가락 번호 글자 크기(px): 보통 15px, 좁은 막대는 최소 12px (외곽선 덕에 막대 밖으로 나가도 읽힘). 3px 미만 막대에는 그리지 않음 */
 export function fingerFontPx(barWidth: number): number | null {
   if (barWidth < 3) return null;
-  return Math.max(9, Math.min(14, Math.floor(barWidth)));
+  return Math.max(12, Math.min(15, Math.floor(barWidth) + 2));
 }
-
-/** 번호 상자(글자 폭 + 여백)가 막대보다 2px 넘게 넓으면 바탕 칩을 깐다 (검은 건반 막대 등) */
-export const needsChip = (boxWidth: number, barWidth: number) => boxWidth > barWidth + 2;

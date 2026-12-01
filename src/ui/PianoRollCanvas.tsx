@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { fingerFontPx, fingerLabelY, needsChip, hitRollRect, rollRects, type RollRect } from '../core/roll/roll-layout';
+import { fingerFontPx, fingerLabelY, hitRollRect, rollRects, type RollRect } from '../core/roll/roll-layout';
 import type { KeyboardLayout } from '../core/keyboard/layout';
 import { useSession } from './session-context';
 import { onThemeChange, readPalette, type Palette } from './theme';
@@ -22,6 +22,24 @@ function hatch(ctx: CanvasRenderingContext2D, color: string, base: string): Canv
   g.lineTo(10, -2);
   g.stroke();
   return ctx.createPattern(c, 'repeat') ?? base;
+}
+
+/**
+ * 손가락 번호 색 (롤 전용 고정색 — 테마와 무관하게 어두운 외곽선 위에서 같은 대비):
+ * 흰 글자, 내 수정은 밝은 파랑(다크 테마 강조색 계열), 검토 필요 점선은 다크 테마 --review와 같은 노랑
+ */
+const LABEL_FILL = '#FFFFFF';
+const LABEL_LOCKED = '#7DB0FF';
+const LABEL_OUTLINE = 'rgba(11, 14, 20, 0.92)';
+const REVIEW_MARK = '#E6C04A';
+
+interface Label {
+  readonly tx: number;
+  readonly ty: number;
+  readonly fontPx: number;
+  readonly text: string;
+  readonly dim: boolean;
+  readonly kind: 'plain' | 'locked' | 'review';
 }
 
 export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap: SessionSnapshot }) {
@@ -90,9 +108,9 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
       if (!s.song) return;
       const rects = rollRects(s.song.index, layout, now, { heightPx: h, pxPerSec: PX_PER_SEC });
       hitRef.current = { rects, sx };
-      let curFont = 0; // 같은 크기면 글꼴을 다시 설정하지 않는다
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      const labels: Label[] = [];
       for (const r of rects) {
         const x = r.x * sx + 1;
         const rw = Math.max(2, r.w * sx - 2);
@@ -109,64 +127,17 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
         const locked = s.edits?.fingering[r.id];
         const finger = s.showFingering ? (locked ?? s.fingering?.fingers[r.id]) : undefined;
         const showHandLabel = rh >= 34 && rw >= 12;
-        // 막대의 보이는 부분 가운데 (아래 끝은 건반에 겹쳐 잘 안 보임). R/L 표시가 있으면 그 아래 영역의 가운데.
-        // 좁은 막대(세로 폰·넓은 음역)는 글자를 줄여서라도 막대 안에 — 건반 위가 아니라 막대에서 읽히게
+        // 번호는 막대를 모두 그린 뒤 한꺼번에 (옆 막대에 가려지지 않게, 리뷰 H1)
         const fontPx = finger ? fingerFontPx(rw) : null;
         const ty = fontPx ? fingerLabelY(r.y, rh, h, showHandLabel ? 16 : 0, fontPx + 2) : null;
         if (finger && fontPx && ty !== null) {
-          const tx = x + rw / 2;
-          if (fontPx !== curFont) {
-            ctx.font = `700 ${fontPx}px "Pretendard Variable", Pretendard, system-ui, sans-serif`;
-            curFont = fontPx;
-          }
-          const label = review.has(r.id) && locked === undefined ? `${finger}?` : String(finger);
-          // 글자 폭은 크기·글자별로 몇 가지뿐이라 캐시 (매 프레임 measureText를 줄임)
-          const wKey = `${fontPx}|${label}`;
-          let tw = labelWidths.get(wKey);
-          if (tw === undefined) labelWidths.set(wKey, (tw = ctx.measureText(label).width));
-          const bw = tw + 6;
-          const bh = fontPx + 2;
-          if (locked !== undefined) {
-            // 내 수정: 밝은 바탕 + 강조색 번호 + 실선 밑줄 (범례와 같은 모양)
-            ctx.fillStyle = palette.surface;
-            ctx.fillRect(tx - bw / 2, ty - bh / 2, bw, bh);
-            ctx.fillStyle = palette.accent;
-            ctx.fillText(label, tx, ty);
-            ctx.fillRect(tx - bw / 2 + 3, ty + bh / 2 - 1.5, bw - 6, 1.5);
-          } else if (review.has(r.id)) {
-            // 검토 필요: "3?" + 점선 밑줄 (DESIGN.md §3.5)
-            ctx.fillStyle = palette.surface;
-            ctx.fillRect(tx - bw / 2, ty - bh / 2, bw, bh);
-            ctx.fillStyle = palette.review;
-            ctx.fillText(label, tx, ty);
-            ctx.strokeStyle = palette.review;
-            ctx.setLineDash([2, 2]);
-            ctx.beginPath();
-            ctx.moveTo(tx - bw / 2 + 2, ty + bh / 2 - 0.5);
-            ctx.lineTo(tx + bw / 2 - 2, ty + bh / 2 - 0.5);
-            ctx.stroke();
-            ctx.setLineDash([]);
-          } else if (needsChip(bw, rw)) {
-            // 글자가 막대보다 넓으면(검은 건반 막대 등) 손 색 단색 칩 + 바탕색 테두리로 옆 막대와 구분 (빗금 위 작은 글자는 대비가 떨어짐)
-            ctx.fillStyle = right ? palette.rh : palette.lh;
-            ctx.beginPath();
-            ctx.roundRect(tx - bw / 2, ty - bh / 2, bw, bh, 3);
-            ctx.fill();
-            ctx.strokeStyle = palette.surface;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            ctx.fillStyle = right ? palette.onRh : palette.onLh;
-            ctx.fillText(label, tx, ty);
-          } else {
-            ctx.fillStyle = right ? palette.onRh : palette.onLh;
-            ctx.fillText(label, tx, ty);
-          }
+          const isReview = review.has(r.id) && locked === undefined;
+          labels.push({ tx: x + rw / 2, ty, fontPx, text: isReview ? `${finger}?` : String(finger), dim, kind: locked !== undefined ? 'locked' : isReview ? 'review' : 'plain' });
         }
         if (showHandLabel) {
           ctx.fillStyle = right ? palette.onRh : palette.onLh;
           ctx.globalAlpha = dim ? 0.3 : 0.7;
           ctx.font = '500 10px "Pretendard Variable", Pretendard, system-ui, sans-serif';
-          curFont = 0;
           ctx.fillText(right ? 'R' : 'L', x + rw / 2, r.y + 8);
         }
         ctx.globalAlpha = 1;
@@ -177,6 +148,60 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
           ctx.lineWidth = 1;
         }
       }
+      drawLabels(labels);
+    };
+
+    /**
+     * 손가락 번호 (레퍼런스 디자인): 막대의 보이는 부분 아래쪽 끝 바로 위에, 흰 굵은 글자 + 어두운 외곽선 — 막대 색·바탕과 상관없이,
+     * 막대 밖으로 나가도 읽힌다. 내 수정은 밝은 파랑 글자 + 실선 밑줄, 검토 필요는 "3?" + 점선 밑줄 (DESIGN.md §3.5).
+     * 같은 세로줄에서 번호가 겹치면(빠른 음표) 뒤의 것은 건너뛴다.
+     */
+    const drawLabels = (labels: readonly Label[]) => {
+      if (labels.length === 0) return;
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let font = 0;
+      const lastY = new Map<number, number>();
+      for (const l of labels) {
+        const col = Math.round(l.tx);
+        const prev = lastY.get(col);
+        if (prev !== undefined && Math.abs(prev - l.ty) < l.fontPx + 2) continue;
+        lastY.set(col, l.ty);
+        if (l.fontPx !== font) {
+          ctx.font = `800 ${l.fontPx}px "Pretendard Variable", Pretendard, system-ui, sans-serif`;
+          font = l.fontPx;
+        }
+        ctx.globalAlpha = l.dim ? 0.45 : 1;
+        ctx.lineWidth = Math.max(3, l.fontPx / 4.5);
+        ctx.strokeStyle = LABEL_OUTLINE;
+        ctx.strokeText(l.text, l.tx, l.ty);
+        ctx.fillStyle = l.kind === 'locked' ? LABEL_LOCKED : LABEL_FILL;
+        ctx.fillText(l.text, l.tx, l.ty);
+        if (l.kind === 'plain') continue;
+        // 밑줄 폭은 글자 폭 — 크기·글자별로 몇 가지뿐이라 캐시
+        const wKey = `${l.fontPx}|${l.text}`;
+        let tw = labelWidths.get(wKey);
+        if (tw === undefined) labelWidths.set(wKey, (tw = ctx.measureText(l.text).width));
+        const uy = l.ty + l.fontPx / 2 + 1.5;
+        ctx.fillStyle = LABEL_OUTLINE;
+        ctx.fillRect(l.tx - tw / 2 - 1.5, uy - 1.5, tw + 3, 5);
+        if (l.kind === 'locked') {
+          ctx.fillStyle = LABEL_LOCKED;
+          ctx.fillRect(l.tx - tw / 2, uy, tw, 2);
+        } else {
+          ctx.strokeStyle = REVIEW_MARK;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.moveTo(l.tx - tw / 2, uy + 1);
+          ctx.lineTo(l.tx + tw / 2, uy + 1);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+      ctx.restore();
     };
     raf = requestAnimationFrame(draw);
     return () => {
