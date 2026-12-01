@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useSession } from './session-context';
 import { estimateTapLatency, latencyVerdict, type TapLatency } from '../core/latency/tap-latency';
 import { setLatencyResult } from './device-prefs';
+import { cancelNativeClicks, nativeClickAvailable, nativeOutputMs, nativeProbeClicks, stopNativeClicks, type NativeProbe } from '../adapters/audio/native-click';
+import { Segmented } from './motion/Segmented';
 
 const COUNT = 12;
 const PERIOD_SEC = 0.75;
@@ -21,12 +23,19 @@ const VERDICT_TEXT = {
 
 type Phase = 'idle' | 'starting' | 'running' | 'done' | 'error';
 
-export function LatencyTest({ onSaved }: { onSaved: (ms: number) => void }) {
+export function LatencyTest({ onSaved }: { onSaved: (ms: number, path: 'web' | 'native') => void }) {
   const session = useSession();
   const [phase, setPhase] = useState<Phase>('idle');
   const [taps, setTaps] = useState(0);
   const [result, setResult] = useState<TapLatency | null>(null);
   const [guard, setGuard] = useState(false);
+  // 안드로이드 앱에서만: 같은 측정을 네이티브 저지연 소리(AAudio)로도 해 보고 비교 (시험)
+  const canNative = nativeClickAvailable();
+  const [path, setPath] = useState<'web' | 'native'>('web');
+  const [nativeOut, setNativeOut] = useState<number | null>(null);
+  const nativeProbe = useRef<NativeProbe | null>(null);
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const usedPath = useRef<'web' | 'native'>('web');
   const clicks = useRef<number[]>([]);
   const tapTimes = useRef<number[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -40,6 +49,7 @@ export function LatencyTest({ onSaved }: { onSaved: (ms: number) => void }) {
       alive.current = false;
       clearTimeout(timer.current);
       session.audio.cancelProbeClicks();
+      if (canNative) void stopNativeClicks();
     };
   }, [session]);
 
@@ -53,28 +63,58 @@ export function LatencyTest({ onSaved }: { onSaved: (ms: number) => void }) {
       tapTimes.current = [];
       setTaps(0);
       setResult(null);
-      clicks.current = await session.audio.probeClicks(COUNT, PERIOD_SEC);
-      if (!alive.current) return session.audio.cancelProbeClicks();
+      usedPath.current = path;
+      nativeProbe.current = null;
+      setNativeOut(null);
+      setErrorText(null);
+      if (path === 'native') {
+        const probe = await nativeProbeClicks(COUNT, PERIOD_SEC);
+        nativeProbe.current = probe;
+        clicks.current = probe.clicks;
+      } else {
+        clicks.current = await session.audio.probeClicks(COUNT, PERIOD_SEC);
+      }
+      if (!alive.current) {
+        session.audio.cancelProbeClicks();
+        if (canNative) void cancelNativeClicks();
+        return;
+      }
       setPhase('running');
       const wait = clicks.current.at(-1)! + PERIOD_SEC * 1000 + 300 - performance.now();
-      timer.current = setTimeout(finish, wait);
-    } catch {
+      timer.current = setTimeout(() => void finish(), wait);
+    } catch (e) {
       busy.current = false;
-      if (alive.current) setPhase('error');
+      if (canNative) void stopNativeClicks();
+      if (alive.current) {
+        setErrorText(e instanceof Error ? e.message : null);
+        setPhase('error');
+      }
     }
   };
 
-  const finish = () => {
+  const finish = async () => {
     busy.current = false;
     if (!alive.current) return;
+    // 네이티브: 출력 지연은 스트림이 자리 잡은 뒤(측정 끝)에 읽고, 스트림을 닫는다
+    if (usedPath.current === 'native') {
+      setNativeOut(await nativeOutputMs().catch(() => null));
+      void stopNativeClicks();
+      if (!alive.current) return;
+    }
     const r = estimateTapLatency(clicks.current, tapTimes.current, PERIOD_SEC * 1000);
     setResult(r);
     setPhase('done');
     setGuard(true);
     timer.current = setTimeout(() => alive.current && setGuard(false), RESTART_GUARD_MS);
     if (r.ok) {
-      setLatencyResult({ ms: r.latencyMs, at: Date.now() });
-      onSaved(r.latencyMs);
+      const p = nativeProbe.current;
+      setLatencyResult({
+        ms: r.latencyMs,
+        at: Date.now(),
+        path: usedPath.current,
+        ...(usedPath.current === 'native' && p ? { native: { exclusive: p.info.exclusive, bufferFrames: p.info.bufferFrames, rttMs: Math.round(p.rttMs * 10) / 10 } } : {}),
+      });
+      onSaved(r.latencyMs, usedPath.current);
     }
   };
 
@@ -85,11 +125,24 @@ export function LatencyTest({ onSaved }: { onSaved: (ms: number) => void }) {
     setTaps((n) => n + 1);
   };
 
-  const outMs = Math.round(session.audio.outputLatency() * 1000);
+  const isNative = usedPath.current === 'native';
+  const outMs = isNative ? nativeOut : Math.round(session.audio.outputLatency() * 1000);
+  const np = nativeProbe.current;
   const running = phase === 'running';
   return (
     <div className="flex flex-col gap-4 pb-3" data-testid="latency-test">
       {!running && <p className="text-label text-ink-muted">딸깍 소리 {COUNT}번에 맞춰 아래 버튼을 누르세요. 화면 말고 소리에 맞춰요.</p>}
+      {!running && canNative && (
+        <Segmented
+          ariaLabel="소리 경로"
+          value={path}
+          onChange={setPath}
+          options={[
+            { id: 'web', label: '웹 오디오', testId: 'latency-path-web' },
+            { id: 'native', label: '네이티브 (시험)', testId: 'latency-path-native' },
+          ]}
+        />
+      )}
       {running && (
         <button
           type="button"
@@ -110,7 +163,7 @@ export function LatencyTest({ onSaved }: { onSaved: (ms: number) => void }) {
             <p className="text-screen font-bold">약 {result.latencyMs}ms</p>
             <p className="text-body">{VERDICT_TEXT[latencyVerdict(result.latencyMs)]}</p>
             <p className="mt-1 text-label text-ink-muted">
-              터치에서 소리까지 대략적인 체감 지연{result.latencyMs >= outMs ? ` · 그중 소리 출력 ${outMs}ms(브라우저 보고)` : ''} · 흔들림 ±{result.spreadMs}ms
+              {isNative ? '네이티브 소리 · ' : ''}터치에서 소리까지 대략적인 체감 지연{outMs !== null && result.latencyMs >= outMs ? ` · 그중 소리 출력 ${outMs}ms(${isNative ? 'AAudio' : '브라우저'} 보고)` : ''} · 흔들림 ±{result.spreadMs}ms
             </p>
           </>
         )}
@@ -119,7 +172,12 @@ export function LatencyTest({ onSaved }: { onSaved: (ms: number) => void }) {
             {result.reason === 'few' ? '누른 횟수가 적어요. 소리마다 한 번씩 눌러 주세요' : '누른 간격이 고르지 않아요. 한 번 더 해 볼까요?'}
           </p>
         )}
-        {phase === 'error' && <p className="text-body text-err">✕ 소리를 켜지 못했어요. 다시 시도해 주세요</p>}
+        {phase === 'done' && result?.ok && isNative && np && (
+          <p className="text-caption text-ink-muted" data-testid="latency-native-info">
+            AAudio {np.info.exclusive ? '독점' : '공유'} · {np.info.lowLatency ? '저지연' : '일반'} 모드 · 버퍼 {Math.round((np.info.bufferFrames / np.info.sampleRate) * 1000)}ms · 시계 맞춤 오차 ±{(np.rttMs / 2).toFixed(1)}ms
+          </p>
+        )}
+        {phase === 'error' && <p className="text-body text-err">✕ {errorText ?? '소리를 켜지 못했어요'}. 다시 시도해 주세요</p>}
       </div>
       {!running && (
         <button type="button" className="btn btn-primary btn-lg" disabled={phase === 'starting' || guard} onClick={() => void start()} data-testid="latency-start">

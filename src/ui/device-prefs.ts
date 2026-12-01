@@ -41,6 +41,10 @@ export const setHapticsEnabled = (on: boolean): void => write(HAPTICS_KEY, on ? 
 export interface LatencyResult {
   readonly ms: number;
   readonly at: number;
+  /** 소리 경로: 웹(Web Audio) 또는 네이티브(AAudio, 시험) */
+  readonly path?: 'web' | 'native';
+  /** 네이티브 시험일 때 스트림 정보 (독점 모드·버퍼·시계 맞춤 왕복) */
+  readonly native?: { readonly exclusive: boolean; readonly bufferFrames: number; readonly rttMs: number };
 }
 const LATENCY_KEY = 'pialit-latency';
 export function getLatencyResult(): LatencyResult | null {

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(lowlatency C)
+# 지연 측정 시험용 저지연 딸깍 소리 (AAudio, 안드로이드 8.0+)
+add_library(lowlatency SHARED lowlatency.c)
+target_link_libraries(lowlatency aaudio log m)
