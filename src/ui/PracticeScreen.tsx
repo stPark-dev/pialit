@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { keyboardLayout } from '../core/keyboard/layout';
 import { useSession, useSnapshot } from './session-context';
 import { keyboardRange } from './keyboard-range';
 import { PianoRollCanvas } from './PianoRollCanvas';
 import { VirtualKeyboard } from './VirtualKeyboard';
 import { TransportBar } from './TransportBar';
-import { IconBack } from './icons';
+import { IconBack, IconExport, IconRoll, IconSheet, IconSplit } from './icons';
+import { Tip } from './Tip';
 import { Segmented } from './motion/Segmented';
 import { BottomSheet } from './motion/BottomSheet';
 import { SHORT_LANDSCAPE, useMediaQuery } from './use-media-query';
@@ -19,10 +20,10 @@ import type { PracticeView } from '../app/practice-session';
 // OSMD는 크기가 커서 악보 보기를 처음 열 때만 불러온다
 const SheetView = lazy(() => import('./SheetView').then((m) => ({ default: m.SheetView })));
 
-const VIEWS: { id: PracticeView; label: string; needsScore: boolean }[] = [
-  { id: 'sheet', label: '악보', needsScore: true },
-  { id: 'split', label: '함께', needsScore: true },
-  { id: 'roll', label: '롤', needsScore: false },
+const VIEWS: { id: PracticeView; label: string; needsScore: boolean; Icon: (p: { size?: number }) => ReactElement }[] = [
+  { id: 'sheet', label: '악보', needsScore: true, Icon: IconSheet },
+  { id: 'split', label: '함께 보기', needsScore: true, Icon: IconSplit },
+  { id: 'roll', label: '롤', needsScore: false, Icon: IconRoll },
 ];
 
 export function PracticeScreen({ onBack }: { onBack: () => void }) {
@@ -55,25 +56,31 @@ export function PracticeScreen({ onBack }: { onBack: () => void }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  // 아이콘 버튼 — 이름은 꾹 누르면 말풍선, 스크린리더는 aria-label
+  const exportLabel = hasScore ? '내보내기 (손가락 번호를 넣은 MusicXML)' : '내보내기 — MIDI 곡은 아직 악보로 내보낼 수 없습니다';
   const exportButton = (
-    <button
-      className="btn btn-plain btn-sm"
-      onClick={exportScore}
-      disabled={!hasScore || !snap.fingering}
-      title={hasScore ? '손가락 번호를 넣은 MusicXML로 저장' : 'MIDI 곡은 아직 악보로 내보낼 수 없습니다'}
-      data-testid="export-musicxml"
-    >
-      내보내기
-    </button>
+    <Tip label={exportLabel}>
+      <button
+        className="btn btn-plain h-11 w-11 min-w-11 p-0 text-ink aria-disabled:cursor-default aria-disabled:opacity-40"
+        onClick={() => hasScore && snap.fingering && exportScore()}
+        // disabled 대신 aria-disabled — 꾹 누르면 이유 말풍선이 뜨게 (disabled 버튼은 터치 이벤트를 받지 않음)
+        aria-disabled={!hasScore || !snap.fingering || undefined}
+        aria-label={hasScore ? '내보내기' : '내보내기, MIDI 곡은 아직 악보로 내보낼 수 없습니다'}
+        data-testid="export-musicxml"
+      >
+        <IconExport size={22} />
+      </button>
+    </Tip>
   );
   const viewSwitch = (
     <Segmented
       ariaLabel="보기"
+      iconOnly
       value={snap.view}
       onChange={(v) => session.setView(v)}
       options={VIEWS.map((v) => {
         const disabled = v.needsScore && !hasScore;
-        return { id: v.id, label: v.label, disabled, title: disabled ? 'MIDI 파일의 악보 보기는 아직 지원하지 않습니다' : undefined, testId: `view-${v.id}` };
+        return { id: v.id, label: v.label, icon: <v.Icon size={22} />, disabled, title: disabled ? 'MIDI 파일은 아직 악보로 볼 수 없습니다' : undefined, testId: `view-${v.id}` };
       })}
     />
   );

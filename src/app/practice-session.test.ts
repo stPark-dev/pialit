@@ -249,6 +249,16 @@ describe('PracticeSession (리뷰 HIGH-3, MED-1, 2, 6, 8)', () => {
 describe('MusicXML·악보함·보기 (LIB-01~03, 05, PRC-40)', () => {
   const xmlFile = (name = 'minuet-excerpt.musicxml') => new File([readFileSync(`tests/fixtures/${name}`)], name);
 
+  it('세로 폰(좁은 화면)에서는 악보가 있는 곡도 기본 보기 = 롤, 넓은 화면은 함께', async () => {
+    const s = await newSession();
+    s.setCompactLayout(true);
+    await s.openFile(xmlFile());
+    expect(s.getSnapshot().view).toBe('roll');
+    s.setCompactLayout(false);
+    await s.openFile(xmlFile());
+    expect(s.getSnapshot().view).toBe('split');
+  });
+
   it('MusicXML 열기: 악보·곡(보표 기준 손)·원본 운지 보존, 기본 보기 = 함께', async () => {
     const s = await newSession();
     await s.openFile(xmlFile());

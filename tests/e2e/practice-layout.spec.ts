@@ -14,6 +14,7 @@ test.describe('세로 폰 (360×780)', () => {
   test('운지 패널을 열어도 선택한 음 정보가 악보·롤에 가려지지 않고, 건반·재생 바가 화면 안에 있음', async ({ page }) => {
     await page.goto('/#/library');
     await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
+    await page.getByTestId('view-split').click(); // 세로 폰은 롤로 열리므로 악보가 보이게
     await expect(page.getByTestId('sheet').locator('svg')).toBeVisible({ timeout: 15_000 });
     await page.locator('[data-kind="auto"]').first().click();
     const head = page.getByTestId('edit-selected');
@@ -103,4 +104,47 @@ test('재생 중 건반에는 손(L/R)만 — 손가락 번호는 롤 막대 안
   const texts = await page.evaluate(() => [...document.querySelectorAll('[data-play="L"], [data-play="R"]')].map((k) => k.firstElementChild?.textContent ?? ''));
   for (const t of texts) expect(t).toMatch(/^[LR]?$/);
   await page.getByTestId('play').click();
+});
+
+test.describe('보기·내보내기 아이콘과 이름 말풍선', () => {
+  test('세로 폰에서는 악보가 있는 곡도 롤로 열림', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/library');
+    await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
+    await expect(page.getByTestId('view-roll')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('sheet')).toHaveCount(0);
+  });
+
+  test('아이콘을 꾹 누르면 이름 말풍선이 뜨고 보기는 바뀌지 않음, 짧게 누르면 바뀜', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/#/library');
+    await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
+    const sheetBtn = page.getByTestId('view-sheet');
+    await expect(sheetBtn).toHaveAttribute('aria-label', '악보');
+    await expect(sheetBtn).toHaveText(''); // 글자 없이 아이콘만
+    // 꾹 누르기 (터치)
+    await sheetBtn.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true });
+    await page.waitForTimeout(650);
+    await expect(page.getByTestId('tip')).toHaveText('악보');
+    await sheetBtn.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true });
+    await sheetBtn.dispatchEvent('click');
+    await expect(page.getByTestId('view-roll')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('tip')).toBeHidden({ timeout: 3_000 });
+    // 짧게 누르기
+    await sheetBtn.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true });
+    await sheetBtn.dispatchEvent('pointerup', { pointerType: 'touch', isPrimary: true });
+    await sheetBtn.dispatchEvent('click');
+    await expect(sheetBtn).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('tip')).toHaveCount(0);
+  });
+
+  test('마우스를 올려 두면 이름이 보이고, 내보내기도 아이콘', async ({ page }) => {
+    await page.goto('/#/library');
+    await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
+    await expect(page.getByTestId('export-musicxml')).toHaveAttribute('aria-label', '내보내기');
+    await page.getByTestId('view-split').hover();
+    await expect(page.getByTestId('tip')).toHaveText('함께 보기');
+    await page.mouse.move(5, 400);
+    await expect(page.getByTestId('tip')).toHaveCount(0);
+  });
 });

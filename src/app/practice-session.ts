@@ -64,6 +64,7 @@ const INITIAL: SessionSnapshot = {
 export class PracticeSession {
   readonly audio = new PianoAudio();
   readonly input = new InputHub();
+  private compactLayout = false;
   private transport: Transport | null = null;
   private snap: SessionSnapshot = INITIAL;
   private readonly listeners = new Set<() => void>();
@@ -253,7 +254,8 @@ export class PracticeSession {
     this.loopA = null;
     this.set({
       title, format, notation, librarySongId: saved?.id ?? null, song: effective, warnings, pianoFitWarning: pianoFit, edits, selectedId: null,
-      view: notation ? 'split' : 'roll',
+      // 세로 폰처럼 좁은 화면에서는 악보가 있어도 롤 한 가지로 (DESIGN.md §4.2 — 함께 보기는 둘 다 너무 좁아짐)
+      view: notation && !this.compactLayout ? 'split' : 'roll',
       fingering: null, fingeringState: 'computing', error: null, status: 'stopped', loop: null,
     });
     this.reconfigure();
@@ -409,6 +411,11 @@ export class PracticeSession {
   /** 테스트용: 진행 중인 운지 계산이 끝날 때까지 */
   async whenFingeringSettled(): Promise<void> {
     await this.fingeringJob?.promise.catch(() => undefined);
+  }
+
+  /** 화면이 좁은지(세로 폰) — 곡을 열 때 기본 보기를 정한다. 이미 연 곡의 보기는 바꾸지 않는다 */
+  setCompactLayout(compact: boolean): void {
+    this.compactLayout = compact;
   }
 
   /** 보기 전환 (재생 상태는 그대로, PRC-40). 악보가 없는 곡은 롤만 */

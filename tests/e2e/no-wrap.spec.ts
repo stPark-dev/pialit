@@ -52,6 +52,7 @@ test('퀴즈 홈·악보함 빈 화면: 안내 문구가 한 줄', async ({ page
 test('운지 패널: 선택한 음 정보가 한 줄씩 (확인 필요·다시 계산 중 상태 포함)', async ({ page }) => {
   await page.goto('/#/library');
   await page.getByTestId('file').setInputFiles('tests/fixtures/minuet-excerpt.musicxml');
+  await page.getByTestId('view-split').click(); // 세로 폰은 롤로 열리므로 악보가 보이게
   await expect(page.getByTestId('sheet').locator('svg')).toBeVisible({ timeout: 15_000 });
   const panel = page.getByTestId('fingering-panel');
   await page.locator('[data-kind="auto"]').first().click();

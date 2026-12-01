@@ -23,6 +23,7 @@ import { m } from 'motion/react';
 import { ScreenTransition } from './motion/ScreenTransition';
 import { SPRING } from './motion/tokens';
 import { closeTopOverlay } from './motion/logic';
+import { COMPACT_PORTRAIT, useMediaQuery } from './use-media-query';
 
 // VexFlow(악보 폰트 포함)를 쓰는 화면은 처음 열 때만 불러온다
 const QuizScreen = lazy(() => import('./QuizScreen').then((m) => ({ default: m.QuizScreen })));
@@ -62,6 +63,9 @@ export function App() {
   const { session, quiz, lessons, backup } = svc;
   const [screen, setScreen] = useState<Screen>(fromHash);
   if (import.meta.env.DEV) Object.assign(window as object, { __session: session, __quiz: quiz, __lessons: lessons });
+  // 세로 폰이면 곡을 열 때 기본 보기를 롤로 (DESIGN.md §4.2)
+  const compact = useMediaQuery(COMPACT_PORTRAIT);
+  useEffect(() => session.setCompactLayout(compact), [session, compact]);
 
   const go = (s: Screen, lessonId?: string) => {
     if (s === 'learn' && lessonId) lessons.open(lessonId);

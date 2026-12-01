@@ -76,3 +76,30 @@ export const IconPrev = (p: IconProps) => <Svg {...p}><path d="m14 6-6 6 6 6" />
 export const IconNext = (p: IconProps) => <Svg {...p}><path d="m10 6 6 6-6 6" /></Svg>;
 export const IconCheck = (p: IconProps) => <Svg {...p} strokeWidth={2.4}><path d="m5 12.5 4.5 4.5L19 7.5" /></Svg>;
 export const IconClose = (p: IconProps) => <Svg {...p}><path d="M6 6l12 12M18 6 6 18" /></Svg>;
+
+/** 내보내기 (아래 화살표 + 받침) */
+export const IconExport = (p: IconProps) => (
+  <Svg {...p}><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" /></Svg>
+);
+/** 악보 보기 (오선 + 음표) */
+export const IconSheet = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 7h18M3 10.5h18M3 14h18M3 17.5h18" strokeWidth={1.3} />
+    <ellipse cx="9" cy="15.75" rx="2.3" ry="1.7" fill="currentColor" stroke="none" transform="rotate(-20 9 15.75)" />
+    <path d="M11.1 15.2V5.5" strokeWidth={1.8} />
+  </Svg>
+);
+/** 함께 보기 (위 악보 / 아래 롤) */
+export const IconSplit = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="2.5" />
+    <path d="M3.5 11h17M7 7.2h10" />
+    <path d="M8 14v4M12 13v5M16 15v3" strokeWidth={2.2} />
+  </Svg>
+);
+/** 롤 보기 (떨어지는 막대) */
+export const IconRoll = (p: IconProps) => (
+  <Svg {...p} strokeWidth={2.6}>
+    <path d="M6 4v6M10 9v11M14 3v8M18 12v8" />
+  </Svg>
+);
