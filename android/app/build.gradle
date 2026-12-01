@@ -22,14 +22,6 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // 지연 측정 시험용 저지연 오디오 (src/main/cpp, AAudio)
-    ndkVersion = "27.0.12077973"
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
-    }
     buildTypes {
         release {
             minifyEnabled true

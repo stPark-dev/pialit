@@ -40,10 +40,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
   const [reduceMotion, setReduceMotion] = useState(() => getMotionPref() === 'reduce');
   const [haptics, setHaptics] = useState(getHapticsEnabled);
   const [latencyOpen, setLatencyOpen] = useState(false);
-  const [latency, setLatency] = useState(() => {
-    const r = getLatencyResult();
-    return r ? { ms: r.ms, path: r.path ?? 'web' } : null;
-  });
+  const [latency, setLatency] = useState(() => getLatencyResult()?.ms ?? null);
 
   const run = async (what: string, fn: () => Promise<void>) => {
     try {
@@ -123,7 +120,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
             <span className="block text-body font-medium">소리 지연 측정</span>
             <span className="block text-label text-ink-muted" data-oneline>건반을 누르고 소리가 나기까지</span>
           </span>
-          <span className="text-body font-semibold text-accent">{latency === null ? '재기' : `${latency.ms}ms${latency.path === 'native' ? ' (네이티브)' : ''}`}</span>
+          <span className="text-body font-semibold text-accent">{latency === null ? '재기' : `${latency}ms`}</span>
           <IconChevronRight size={20} className="text-ink-muted" />
         </button>
       </section>
@@ -214,7 +211,7 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
         </div>
       </BottomSheet>
       <BottomSheet open={latencyOpen} onClose={() => setLatencyOpen(false)} title="소리 지연 측정" testId="latency-sheet">
-        <LatencyTest onSaved={(ms, path) => setLatency({ ms, path })} />
+        <LatencyTest onSaved={setLatency} />
       </BottomSheet>
       <ConfirmSheet
         open={confirm !== null}
