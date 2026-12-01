@@ -61,7 +61,7 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
       initial={ready ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: cssDuration('quick'), ease: bezier('enter') }}
-      className="rounded-t-card bg-surface px-3 py-3 shadow-bar sm:px-4" aria-label="손가락 번호 고치기" data-testid="fingering-panel">
+      className="max-h-[34dvh] shrink-0 overflow-y-auto overscroll-contain rounded-t-card bg-surface px-3 py-3 shadow-bar sm:px-4" aria-label="손가락 번호 고치기" data-testid="fingering-panel">
       <div className="flex flex-wrap items-center gap-2">
         <button className={btn} onClick={() => session.selectAdjacent(-1)} aria-label="이전 음 (,)"><IconPrev size={20} /></button>
         {/* 두 줄로 나눠 정리: 음·번호(굵게) / 손·마디·출처(작게) — 한 문장이 꺾이지 않게 */}

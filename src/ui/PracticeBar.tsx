@@ -15,7 +15,8 @@ const MODES: { id: PracticeMode; label: string; hint: string }[] = [
 const chip = 'seg';
 
 /** 연습 도구: 모드, 메트로놈, 구간 반복(A·B, 마디 단위), 마디 이동 */
-export function PracticeBar({ snap }: { snap: SessionSnapshot }) {
+/** @param keys 단축키 등록 (같은 화면에 두 개를 그릴 때 하나만 — 가로 몰입 화면의 설정 시트) */
+export function PracticeBar({ snap, keys = true, className = '' }: { snap: SessionSnapshot; keys?: boolean; className?: string }) {
   const session = useSession();
   const measureRef = useRef<HTMLSpanElement>(null);
   const song = snap.song;
@@ -35,6 +36,7 @@ export function PracticeBar({ snap }: { snap: SessionSnapshot }) {
 
   // 단축키 (DESIGN.md §4.1): ←/→ 마디, [ ] 구간 A·B, M 메트로놈
   useEffect(() => {
+    if (!keys) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target)) return;
       // 탐색 슬라이더에 포커스가 있으면 화살표는 슬라이더 조작에 양보
@@ -50,11 +52,11 @@ export function PracticeBar({ snap }: { snap: SessionSnapshot }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [session]);
+  }, [session, keys]);
 
   const loopLabel = (b: number) => (song ? measureAt(song.measures, b) + 1 : 0);
   return (
-    <div className="flex flex-wrap items-center gap-2 bg-surface px-3 pt-2 pb-1 sm:px-4" data-testid="practice-bar">
+    <div className={`flex flex-wrap items-center gap-2 bg-surface px-3 pt-2 pb-1 sm:px-4 ${className}`} data-testid={keys ? 'practice-bar' : 'practice-bar-sheet'}>
       <Segmented
         ariaLabel="연습 모드"
         value={snap.mode}

@@ -54,7 +54,7 @@ export function TransportBar({ snap }: { snap: SessionSnapshot }) {
 
   const playing = snap.status === 'playing' || snap.status === 'waiting';
   return (
-    <div className="flex h-16 items-center gap-1.5 bg-surface px-3 sm:gap-2 sm:px-4">
+    <div className="flex h-16 items-center gap-1.5 bg-surface px-3 short:h-14 sm:gap-2 sm:px-4">
       <button className="btn h-12 w-12 shrink-0 rounded-full bg-accent p-0 text-on-accent" disabled={!song} onClick={() => void session.togglePlay()} aria-label={playing ? '일시정지' : '재생'} data-testid="play">
         {playing ? <IconPause size={22} /> : <IconPlay size={22} />}
       </button>

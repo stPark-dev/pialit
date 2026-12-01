@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { hitRollRect, rollRects, type RollRect } from '../core/roll/roll-layout';
+import { fingerLabelY, hitRollRect, rollRects, type RollRect } from '../core/roll/roll-layout';
 import type { KeyboardLayout } from '../core/keyboard/layout';
 import { useSession } from './session-context';
 import { onThemeChange, readPalette, type Palette } from './theme';
@@ -85,7 +85,7 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
       if (!s.song) return;
       const rects = rollRects(s.song.index, layout, now, { heightPx: h, pxPerSec: PX_PER_SEC });
       hitRef.current = { rects, sx };
-      ctx.font = '600 12px Pretendard, system-ui, sans-serif';
+      ctx.font = '700 14px "Pretendard Variable", Pretendard, system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       for (const r of rects) {
@@ -103,9 +103,11 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
         // 고정한 번호를 먼저 (다시 계산 중에도 바로 보이게, 리뷰 M7)
         const locked = s.edits?.fingering[r.id];
         const finger = s.showFingering ? (locked ?? s.fingering?.fingers[r.id]) : undefined;
-        if (finger && rh >= 16 && rw >= 10) {
+        const showHandLabel = rh >= 34 && rw >= 12;
+        // 막대의 보이는 부분 가운데 (아래 끝은 건반에 겹쳐 잘 안 보임). R/L 표시가 있으면 그 아래 영역의 가운데
+        const ty = finger && rw >= 10 ? fingerLabelY(r.y, rh, h, showHandLabel ? 16 : 0) : null;
+        if (finger && ty !== null) {
           const tx = x + rw / 2;
-          const ty = r.y + rh - 9;
           if (locked !== undefined) {
             // 내 수정: 밝은 바탕 + 강조색 번호 + 실선 밑줄 (범례와 같은 모양)
             ctx.fillStyle = palette.surface;
@@ -131,12 +133,12 @@ export function PianoRollCanvas({ layout, snap }: { layout: KeyboardLayout; snap
             ctx.fillText(String(finger), tx, ty);
           }
         }
-        if (rh >= 34 && rw >= 12) {
+        if (showHandLabel) {
           ctx.fillStyle = right ? palette.onRh : palette.onLh;
           ctx.globalAlpha = dim ? 0.3 : 0.7;
-          ctx.font = '500 10px Pretendard, system-ui, sans-serif';
+          ctx.font = '500 10px "Pretendard Variable", Pretendard, system-ui, sans-serif';
           ctx.fillText(right ? 'R' : 'L', x + rw / 2, r.y + 8);
-          ctx.font = '600 12px Pretendard, system-ui, sans-serif';
+          ctx.font = '700 14px "Pretendard Variable", Pretendard, system-ui, sans-serif';
         }
         ctx.globalAlpha = 1;
         if (r.id === s.selectedId) {

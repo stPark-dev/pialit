@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitRollRect, rollRects } from './roll-layout';
+import { hitRollRect, rollRects, fingerLabelY } from './roll-layout';
 import { keyboardLayout, keyRect } from '../keyboard/layout';
 import type { SongNote } from '../model/song';
 
@@ -56,5 +56,31 @@ describe('hitRollRect (LIB-08: 롤에서 음 선택)', () => {
     expect(hitRollRect(rects, k.x + 1, k.y + 10)?.id).toBe('k');
     const twins = rollRects([n('x', 60, 0, 1), n('y', 60, 0, 1)], layout, 0, { heightPx: 400, pxPerSec: 100 });
     expect(hitRollRect(twins, twins[0]!.x + 2, twins[0]!.y + 2)?.id).toBe('y');
+  });
+});
+
+describe('fingerLabelY (손가락 번호 위치: 막대의 보이는 부분 가운데)', () => {
+  it('막대가 다 보이면 막대 가운데', () => {
+    expect(fingerLabelY(100, 60, 400)).toBe(130);
+  });
+  it('긴 음이 화면 위로 넘치면 보이는 부분의 가운데 (번호가 화면 밖으로 나가지 않음)', () => {
+    expect(fingerLabelY(-200, 300, 400)).toBe(50); // 0~100이 보임
+  });
+  it('막대가 건반에 닿아 아래로 넘쳐도 보이는 부분 가운데', () => {
+    expect(fingerLabelY(350, 100, 400)).toBe(375);
+  });
+  it('R/L 표시(막대 위쪽 16px)와 겹치지 않게, 표시가 있을 만큼 큰 막대에서는 그 아래 영역의 가운데', () => {
+    expect(fingerLabelY(100, 40, 400, 16)).toBe(128); // 116~140의 가운데
+  });
+  it('보이는 부분이 번호 상자(16px)보다 작으면 그리지 않음 (화면 끝에서 잘린 번호 방지)', () => {
+    expect(fingerLabelY(390, 60, 400)).toBeNull(); // 10px만 보임
+    expect(fingerLabelY(-50, 60, 400)).toBeNull();
+  });
+  it('그릴 때는 번호 상자(±8px)가 항상 화면 안·보이는 부분 안에 들어감', () => {
+    for (const [y, hgt] of [[380, 100], [-84, 100], [0, 16], [300, 200]] as const) {
+      const ty = fingerLabelY(y, hgt, 400)!;
+      expect(ty - 8).toBeGreaterThanOrEqual(Math.max(y, 0));
+      expect(ty + 8).toBeLessThanOrEqual(Math.min(y + hgt, 400));
+    }
   });
 });

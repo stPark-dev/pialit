@@ -2,6 +2,8 @@
 
 /* dark: variant = .dark class on an ancestor */
 @custom-variant dark (&:where(.dark, .dark *));
+/* 가로로 눕힌 휴대폰(높이가 낮은 화면): 연습 화면을 몰입 배치로 (머리글·상태 줄 숨김, 건반·재생 바 축소) */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
 /* 모션 허용: 시스템 '동작 줄이기'가 꺼져 있고 앱 설정(.reduce-motion)도 아닐 때만 (DESIGN.md §5.4.5) */
 @custom-variant motion-ok {
   @media (prefers-reduced-motion: no-preference) {
