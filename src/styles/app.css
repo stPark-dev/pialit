@@ -255,6 +255,8 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 }
 html, body, #root { height: 100%; }
 body { margin: 0; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+/* 두 번 탭 확대 막기 (화면을 빠르게 두 번 누를 때 커지지 않게, 주로 iOS Safari). 두 손가락 확대는 웹에서 그대로 */
+html { touch-action: manipulation; }
 /* 안드로이드 앱·홈 화면 설치 시 화면이 상태바·내비게이션 바 밑까지 그려지므로 그만큼 비운다 (데스크톱은 0) */
 #root {
   box-sizing: border-box;
