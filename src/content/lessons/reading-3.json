@@ -4,7 +4,7 @@
   "order": 3,
   "version": 1,
   "title": "낮은음자리표 음 읽기",
-  "summary": "줄의 음 솔·시·레·파·라, 칸의 음 라·도·미·솔",
+  "summary": "줄 솔시레파라, 칸 라도미솔",
   "steps": [
     {
       "kind": "explain",

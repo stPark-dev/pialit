@@ -4,7 +4,7 @@
   "order": 3,
   "version": 1,
   "title": "반음과 온음",
-  "summary": "바로 옆 건반은 반음, 하나 건너면 온음",
+  "summary": "옆 건반은 반음, 건너면 온음",
   "steps": [
     {
       "kind": "explain",

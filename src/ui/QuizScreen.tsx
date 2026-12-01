@@ -64,10 +64,8 @@ function QuizHome() {
     <div className="flex flex-col gap-3">
       <h1 className="px-1 pb-2 text-screen font-bold">악보 읽기 퀴즈</h1>
       <section className="card p-6">
-        <p className="mt-1 text-label text-ink-muted">
-          자주 틀리거나 느린 음을 더 자주, 익숙한 음은 간격을 두고 다시 냅니다.
-          {snap.dueCount > 0 ? ` 지금 복습할 문제 ${snap.dueCount}개.` : ''}
-        </p>
+        <p className="text-label text-ink-muted" data-oneline>틀리거나 느린 음을 더 자주 내요</p>
+        {snap.dueCount > 0 && <p className="text-label font-semibold text-accent" data-oneline>지금 복습할 문제 {snap.dueCount}개</p>}
         <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="문제 유형">
           {(Object.keys(TYPE_LABEL) as QuizType[]).map((t) => (
             <button key={t} className={chip} aria-pressed={s.quiz.types.includes(t)} disabled={s.quiz.types.length === 1 && s.quiz.types.includes(t)} onClick={() => void quiz.toggleType(t)}>
@@ -126,7 +124,7 @@ function MasteryHeatmap() {
   return (
     <section className="card p-6" aria-labelledby="mastery-title">
       <h2 id="mastery-title" className="section-title">음별 숙련도</h2>
-      <p className="text-label text-ink-muted">정답률(%)과 푼 횟수. 아직 안 푼 음은 비어 있습니다.</p>
+      <p className="text-label text-ink-muted" data-oneline>정답률과 푼 횟수 · 안 푼 음은 —</p>
       {(['treble', 'bass'] as const).map((clef) => {
         const m = masteryByNote(snap.states, clef);
         const notes = buildPool({ types: ['T01'], clefs: [clef], includeLedger: true }).map((i) => i.note);

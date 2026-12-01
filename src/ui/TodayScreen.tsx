@@ -50,14 +50,14 @@ export function TodayScreen({ go }: { go: (screen: 'quiz' | 'library' | 'practic
           failed('레슨 진행')
         ) : lessons.next ? (
           <>
-            <p className="mt-1 text-title font-bold">{lessons.next.title}</p>
-            <p className="mt-1 text-label text-ink-muted">다음 레슨 · {lessons.next.summary}</p>
+            <p className="mt-1 text-title font-bold" data-oneline>{lessons.next.title}</p>
+            <p className="mt-1 text-label text-ink-muted" data-oneline>{lessons.next.summary}</p>
             <button className="btn btn-primary btn-lg mt-5" onClick={() => go('learn', lessons.next!.id)}>
               {lessons.progress[lessons.next.id] ? '이어서 하기' : '시작하기'}
             </button>
           </>
         ) : (
-          <p className="mt-1 text-body text-ok">✓ 준비된 레슨을 모두 마쳤습니다.</p>
+          <p className="mt-1 text-body text-ok" data-oneline>✓ 준비된 레슨을 모두 마쳤어요</p>
         )}
       </section>
 
@@ -66,9 +66,16 @@ export function TodayScreen({ go }: { go: (screen: 'quiz' | 'library' | 'practic
         {snap.error ? (
           failed('학습 기록')
         ) : (
-          <p className="mt-1 text-title font-bold">
-            {!snap.ready ? '불러오는 중…' : snap.dueCount > 0 ? `지금 복습할 문제 ${snap.dueCount}개가 있습니다.` : '지금 기한이 된 복습 문제는 없습니다. 새 문제로 연습할 수 있어요.'}
-          </p>
+          <>
+            <p className="mt-1 text-title font-bold" data-oneline>
+              {!snap.ready ? '불러오는 중…' : snap.dueCount > 0 ? `복습할 문제 ${snap.dueCount}개` : '복습할 문제가 없어요'}
+            </p>
+            {snap.ready && (
+              <p className="mt-1 text-label text-ink-muted" data-oneline>
+                {snap.dueCount > 0 ? '틀리거나 느렸던 음부터 다시 내요' : '새 문제로 연습해 보세요'}
+              </p>
+            )}
+          </>
         )}
         <button className="btn btn-weak btn-lg mt-5" onClick={() => go('quiz')}>
           {snap.dueCount > 0 ? '복습하기' : '퀴즈 열기'}
@@ -95,7 +102,7 @@ export function TodayScreen({ go }: { go: (screen: 'quiz' | 'library' | 'practic
           </button>
         ) : (
           <div className="px-6 pb-5">
-            <p className="mt-1 text-body text-ink-muted">악보함에 곡을 추가하면 여기에서 바로 이어서 연습할 수 있습니다.</p>
+            <p className="mt-1 text-label text-ink-muted" data-oneline>추가한 곡을 여기서 바로 이어서 연습해요</p>
             <button className="btn btn-ghost btn-lg mt-4" onClick={() => go('library')}>악보함 열기</button>
           </div>
         )}
@@ -109,7 +116,7 @@ export function TodayScreen({ go }: { go: (screen: 'quiz' | 'library' | 'practic
           week !== null && week.length > 0 ? (
             <WeekStat count={week.length} pct={Math.round((correct / week.length) * 100)} />
           ) : (
-            <p className="tabular mt-1 text-title font-bold">{week === null ? '불러오는 중…' : '아직 푼 문제가 없습니다.'}</p>
+            <p className="tabular mt-1 text-title font-bold" data-oneline>{week === null ? '불러오는 중…' : '아직 푼 문제가 없습니다.'}</p>
           )
         )}
       </section>
@@ -127,7 +134,7 @@ function WeekStat({ count, pct }: { count: number; pct: number }) {
   }, [count, pct]);
   return (
     <>
-      <p className="tabular mt-1 text-title font-bold">
+      <p className="tabular mt-1 text-title font-bold" data-oneline>
         <span aria-hidden="true">
           퀴즈 <AnimatedNumber value={count} from={fromCount} />문제 · 정답률 <AnimatedNumber value={pct} from={fromPct} format={(n) => `${Math.round(n)}%`} />
         </span>

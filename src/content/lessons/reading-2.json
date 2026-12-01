@@ -4,7 +4,7 @@
   "order": 2,
   "version": 1,
   "title": "높은음자리표 음 읽기",
-  "summary": "줄의 음 미·솔·시·레·파, 칸의 음 파·라·도·미",
+  "summary": "줄 미솔시레파, 칸 파라도미",
   "steps": [
     {
       "kind": "explain",

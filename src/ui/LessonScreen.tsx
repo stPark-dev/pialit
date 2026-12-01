@@ -48,15 +48,22 @@ export function LessonScreen() {
               const status = p?.completed ? '✓ 완료' : p ? `진행 중 ${p.passed.length}/${total}` : '시작 전';
               return (
                 <li key={l.id}>
-                  <button className="flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors focus-visible:outline-offset-[-2px] active:bg-surface-2" onClick={() => lessons.open(l.id)} data-testid={`lesson-${l.id}`}>
-                    <span className={`tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-label font-bold ${p?.completed ? 'bg-ok text-on-accent' : 'bg-accent-weak text-on-accent-weak'}`} aria-hidden="true">
+                  <button className="flex w-full items-center gap-3 px-4 py-4 text-left transition-colors focus-visible:outline-offset-[-2px] active:bg-surface-2" onClick={() => lessons.open(l.id)} data-testid={`lesson-${l.id}`}>
+                    <span className={`tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-label font-bold ${p?.completed ? 'bg-ok text-on-accent' : 'bg-accent-weak text-on-accent-weak'}`} aria-hidden="true">
                       {p?.completed ? '✓' : idx + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-body font-bold">{l.title}</span>
-                      <span className="block text-label text-ink-muted">{l.summary}</span>
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-body font-bold">{l.title}</span>
+                        {/* 진행 중·완료만 칩으로 (시작 전은 화면에 쓰지 않고 스크린리더에만) — 요약 폭을 넓혀 한 줄에 */}
+                        {p ? (
+                          <span className={`chip shrink-0 ${p.completed ? 'text-ok' : 'text-accent'}`}>{status}</span>
+                        ) : (
+                          <span className="sr-only">{status}</span>
+                        )}
+                      </span>
+                      <span className="block text-label text-ink-muted" data-oneline>{l.summary}</span>
                     </span>
-                    <span className={`shrink-0 text-caption font-semibold ${p?.completed ? 'text-ok' : 'text-ink-muted'}`}>{status}</span>
                     <IconChevronRight size={20} className="shrink-0 text-ink-muted" />
                   </button>
                 </li>

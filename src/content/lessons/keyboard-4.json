@@ -4,7 +4,7 @@
   "order": 4,
   "version": 1,
   "title": "오선 음표와 건반 연결",
-  "summary": "악보를 보고 바로 건반을 찾는 연습",
+  "summary": "악보 보고 건반 찾기",
   "steps": [
     {
       "kind": "explain",

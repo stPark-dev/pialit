@@ -64,19 +64,22 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
       className="rounded-t-card bg-surface px-3 py-3 shadow-bar sm:px-4" aria-label="손가락 번호 고치기" data-testid="fingering-panel">
       <div className="flex flex-wrap items-center gap-2">
         <button className={btn} onClick={() => session.selectAdjacent(-1)} aria-label="이전 음 (,)"><IconPrev size={20} /></button>
-        <p className="min-w-0 flex-1 text-label" data-testid="edit-selected">
-          <span aria-live="polite">
-            <strong>{naming(note.midi)}</strong> · {note.hand === 'R' ? '오른손' : '왼손'} · {measure + 1}마디 ·{' '}
-            {finger ? <strong>{finger}번</strong> : '—'} <span className="text-ink-muted">({source})</span>
-            {review && !locked && <span className="ml-1 text-review">확인 필요</span>}
-            {unsupported && <span className="ml-1 text-ink-muted">한 손 6음 이상이 동시에 시작해 자동 추천 없음</span>}
-          </span>
-          {snap.fingeringState === 'computing' && <span className="ml-1 text-ink-muted">다시 계산 중…</span>}
-        </p>
+        {/* 두 줄로 나눠 정리: 음·번호(굵게) / 손·마디·출처(작게) — 한 문장이 꺾이지 않게 */}
+        <div className="min-w-0 flex-1" data-testid="edit-selected" aria-live="polite">
+          <p className="text-body" data-oneline>
+            <strong>{naming(note.midi)}</strong> · {finger ? <strong>{finger}번</strong> : '—'}
+            {review && !locked && <span className="ml-1.5 text-label font-semibold text-review">? 확인 필요</span>}
+          </p>
+          <p className="text-caption text-ink-muted" data-oneline>
+            {note.hand === 'R' ? '오른손' : '왼손'} · {measure + 1}마디 · {source}
+            {snap.fingeringState === 'computing' && ' · 다시 계산 중…'}
+          </p>
+        </div>
         <button className={btn} onClick={() => session.selectAdjacent(1)} aria-label="다음 음 (.)"><IconNext size={20} /></button>
         <button className={btn} onClick={() => session.select(null)} aria-label="닫기 (Esc)"><IconClose size={20} /></button>
       </div>
 
+      {unsupported && <p className="mt-1 text-label text-ink-muted">한 손 6음 이상이 동시에 시작해 자동 추천 없음</p>}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <div className="flex gap-1" role="group" aria-label="손가락 번호 고정 (1~5)">
           {FINGERS.map((n: Finger) => (

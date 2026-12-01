@@ -4,7 +4,7 @@
   "order": 1,
   "version": 1,
   "title": "흰 건반과 검은 건반",
-  "summary": "검은 건반 2개·3개 묶음으로 위치 찾기",
+  "summary": "검은 건반 묶음으로 찾기",
   "steps": [
     {
       "kind": "explain",

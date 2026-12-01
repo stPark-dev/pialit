@@ -4,7 +4,7 @@
   "order": 5,
   "version": 1,
   "title": "옥타브",
-  "summary": "같은 이름의 음이 여덟 음마다 반복된다",
+  "summary": "8음마다 같은 이름 반복",
   "steps": [
     {
       "kind": "explain",

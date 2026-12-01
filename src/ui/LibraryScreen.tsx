@@ -86,7 +86,8 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
           <div className="card mx-auto mt-6 max-w-md p-8 text-center text-ink-muted">
             <IconLibrary size={40} className="mx-auto text-accent" />
             <p className="mt-3 text-title font-bold text-ink">아직 등록한 곡이 없습니다</p>
-            <p className="mt-2 text-label">MIDI(.mid), MusicXML(.musicxml, .xml), MXL 파일을 추가하거나 이 화면에 끌어다 놓으세요. 원본 파일은 이 기기에만 저장됩니다.</p>
+            <p className="mt-2 text-label" data-oneline>MIDI·MusicXML·MXL 파일을 추가하세요</p>
+            <p className="text-label" data-oneline>원본은 이 기기에만 저장돼요</p>
           </div>
         )}
         {/* grid-cols-1(minmax(0,1fr)): 열이 가장 긴 제목에 맞춰 화면보다 넓어지지 않게 */}

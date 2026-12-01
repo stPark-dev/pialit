@@ -4,7 +4,7 @@
   "order": 1,
   "version": 1,
   "title": "손가락 번호",
-  "summary": "엄지 1부터 새끼손가락 5까지, 양손 모두 같은 번호",
+  "summary": "엄지 1부터 새끼 5까지",
   "steps": [
     {
       "kind": "explain",

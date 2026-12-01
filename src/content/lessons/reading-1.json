@@ -4,7 +4,7 @@
   "order": 1,
   "version": 1,
   "title": "오선과 음자리표",
-  "summary": "다섯 줄과 네 칸, 그리고 음자리표가 알려 주는 기준음",
+  "summary": "오선과 음자리표의 기준음",
   "steps": [
     {
       "kind": "explain",

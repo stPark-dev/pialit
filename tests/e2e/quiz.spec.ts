@@ -55,7 +55,7 @@ test('T01: 정답은 자동 진행, 오답은 정답 표시 후 "다음", 숫자
   await page.screenshot({ path: 'spikes/output/quiz-home.png', fullPage: true });
   await page.getByTestId('nav-today').click();
   // 틀린 음은 세션 안에서 다시 맞혔으므로 1일 뒤로 넘어가 지금 복습 대상은 없다 (맞힌 문제를 '복습 대기'로 세던 버그 수정 확인)
-  await expect(page.getByTestId('today-review')).toContainText('지금 기한이 된 복습 문제는 없습니다');
+  await expect(page.getByTestId('today-review')).toContainText('복습할 문제가 없어요');
   await expect(page.getByTestId('today-week')).toContainText('퀴즈 10문제 · 정답률 90%');
   expect(errors).toEqual([]);
 });
