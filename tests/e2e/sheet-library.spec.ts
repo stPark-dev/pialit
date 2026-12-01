@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures';
 
 const dbg = (page: import('@playwright/test').Page) => page.evaluate(() => (window as any).__session.debug());
@@ -65,4 +66,21 @@ test('악보함: 즐겨찾기 토글, 삭제(확인 후)', async ({ page }) => {
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'two-hand-scale 삭제' }).click();
   await expect(page.getByText('아직 등록한 곡이 없습니다')).toBeVisible();
+});
+
+test('악보함: 휴대폰 폭에서 띄어쓰기 없는 긴 제목도 목록이 화면 폭에 맞고 즐겨찾기·삭제 버튼이 보임', async ({ page }) => {
+  const W = 411;
+  await page.setViewportSize({ width: W, height: 880 });
+  await page.goto('/#/library');
+  const name = 'The_Nightmare_Woods-_Shantae_and_the_Pirates_Curse_Piano_Extended_Version.mid';
+  await page.getByTestId('file').setInputFiles({ name, mimeType: 'audio/midi', buffer: readFileSync('tests/fixtures/two-hand-scale.mid') });
+  await expect(page.getByTestId('title')).toContainText('Nightmare_Woods'); // MIDI 제목은 파일 이름에서
+  await page.getByRole('button', { name: '악보함으로 돌아가기' }).click();
+  const item = page.getByTestId('library-list').locator('li').first();
+  await expect(item).toBeVisible();
+  const box = (await item.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(W);
+  expect(await page.locator('main').evaluate((m) => m.scrollWidth - m.clientWidth)).toBe(0);
+  await expect(item.getByRole('button', { name: /즐겨찾기$/ })).toBeInViewport();
+  await expect(item.getByRole('button', { name: /삭제$/ })).toBeInViewport();
 });

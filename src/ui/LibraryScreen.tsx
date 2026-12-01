@@ -78,11 +78,12 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
             <p className="mt-2 text-label">MIDI(.mid), MusicXML(.musicxml, .xml), MXL 파일을 추가하거나 이 화면에 끌어다 놓으세요. 원본 파일은 이 기기에만 저장됩니다.</p>
           </div>
         )}
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="library-list">
+        {/* grid-cols-1(minmax(0,1fr)): 열이 가장 긴 제목에 맞춰 화면보다 넓어지지 않게 */}
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="library-list">
           {songs?.map((s) => (
             <li key={s.id} className="flex items-stretch rounded-card border border-line bg-surface shadow-card">
               <button className="min-w-0 flex-1 p-4 text-left" onClick={() => void openSong(s.id)} data-testid="library-item">
-                <div className="truncate text-body font-semibold">{s.title}</div>
+                <div className="line-clamp-2 text-body font-semibold [overflow-wrap:anywhere]">{s.title}</div>
                 <div className="truncate text-label text-ink-muted">{s.composer ?? '작곡가 정보 없음'}</div>
                 <div className="tabular mt-2 flex gap-2 text-label text-ink-muted">
                   <span className="rounded-[4px] bg-surface-2 px-1.5">{FORMAT_LABEL[s.format]}</span>
