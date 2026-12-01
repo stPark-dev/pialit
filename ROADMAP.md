@@ -36,7 +36,7 @@
 | S3 운지 | ☑ | 2차 Viterbi + 규칙 비용. 골든 G01~G16·G22·G23 + 검은 건반 케이스 통과, 속성 테스트 P-OPT(전수 탐색과 최적 비용 일치)·P-LOCK·P-FEAS·P-DET 통과(3,000회 스트레스 포함). 튜닝으로 바꾼 규칙은 [FINGERING.md §10](FINGERING.md) | `src/core/fingering/*` |
 | S4 평가 데이터 | ◐ | PIG 파서·지표(M_gen/M_high/M_soft)·실행 스크립트(`npm run eval:pig`) 준비, 합성 데이터로 동작 확인. **PIG 다운로드는 사이트 등록(이름·이메일·소속, 약관 동의)이 필요해 사용자 조치 대기.** 받은 파일을 `data/pig/`에 풀면 바로 평가 가능 | `tools/eval/*` |
 | S5 Android 실기기 | ☐ | 기기·디지털 피아노 필요 (사용자) | — |
-| S6 디자인 시스템 | ◐ | taste-design 산출물 `design/stitch-design-system.md`, 토큰 제안 `design/tokens.md`(대비 측정 포함). 대비 미달 3개 색은 DESIGN.md §5에 반영. **Stitch MCP 인증 실패로 화면 시안 미생성** | `design/` |
+| S6 디자인 시스템 | ◐ | taste-design 산출물 `design/stitch-design-system.md`, 토큰 제안 `design/tokens.md`(대비 측정 포함). 대비 미달 3개 색은 DESIGN.md §5에 반영. **Stitch MCP 인증 실패로 화면 시안 미생성**. 2026-12-01: 토스풍 UI와 DESIGN.md v0.3 모션 시스템(토큰·spring·화면 전환·바텀시트·세그먼트·학습 결과 모션·동작 줄이기·햅틱)을 실제 코드로 구현, E2E 검증. 실기기 프레임 측정은 미실시 | `design/`, `src/ui/motion/` |
 
 코드 리뷰(code-reviewer 에이전트): High 2·Medium 2·Low 9건 발견 → 각 건 재현 테스트 작성 후 수정 (Low-8 skyline 시각 허용 오차는 실데이터 확인 후). 최종 단위 100개·브라우저 2개 통과, core 커버리지 98.6%.
 

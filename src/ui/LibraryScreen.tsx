@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LibrarySong } from '../core/library/library';
+import { AnimatePresence, m } from 'motion/react';
+import { ConfirmSheet } from './motion/BottomSheet';
+import { useMotionReady } from './motion/MotionRoot';
+import { SPRING, cssDuration } from './motion/tokens';
 import { IconLibrary, IconPlus, IconQuiz, IconStar, IconTrash } from './icons';
 import { useSession, useSnapshot } from './session-context';
 
@@ -18,6 +22,10 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [songs, setSongs] = useState<LibrarySong[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<LibrarySong | null>(null);
+  const lastDeleted = useRef<string | null>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const ready = useMotionReady();
 
   const refresh = useCallback(() => {
     session.library.list().then(
@@ -67,7 +75,7 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
             e.target.value = '';
           }}
         />
-        <button className="btn btn-weak btn-sm" onClick={() => fileRef.current?.click()}>
+        <button ref={addRef} className="btn btn-weak btn-sm" onClick={() => fileRef.current?.click()}>
           <IconPlus size={18} />
           파일 추가
         </button>
@@ -83,8 +91,22 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
         )}
         {/* grid-cols-1(minmax(0,1fr)): 열이 가장 긴 제목에 맞춰 화면보다 넓어지지 않게 */}
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="library-list">
-          {songs?.map((s) => (
-            <li key={s.id} className="card flex items-center overflow-hidden">
+          {/* 추가·삭제·즐겨찾기 정렬 변화는 레이아웃 전환으로 (DESIGN.md §5.4.2 카드·목록) */}
+          {/* 첫 로드는 등장 애니메이션 없이 (탭에 들어올 때마다 다시 재생하지 않음, 리뷰 M5) */}
+          {songs && (
+          <AnimatePresence initial={false}>
+          {songs.map((s) => (
+            <m.li
+              key={s.id}
+              layout
+              layoutDependency={songs}
+              data-song-id={s.id}
+              initial={ready ? { opacity: 0, scale: 0.98 } : false}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96, transition: { duration: cssDuration('quick') } }}
+              transition={SPRING.smooth}
+              className="card flex items-center overflow-hidden"
+            >
               <button className="flex min-w-0 flex-1 items-center gap-3.5 py-4 pl-4 text-left transition-colors focus-visible:outline-offset-[-2px] active:bg-surface-2" onClick={() => void openSong(s.id)} data-testid="library-item">
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-accent-weak text-on-accent-weak" aria-hidden="true">
                   <IconQuiz size={22} />
@@ -101,7 +123,7 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
               </button>
               <div className="flex shrink-0 flex-col pr-1.5">
                 <button
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-ink-muted transition motion-safe:active:scale-90 aria-pressed:text-accent"
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-ink-muted transition motion-ok:active:scale-90 aria-pressed:text-accent"
                   aria-pressed={s.favorite}
                   aria-label={`${s.title} 즐겨찾기`}
                   onClick={() => void act(session.library.update(s.id, { favorite: !s.favorite }))}
@@ -109,22 +131,44 @@ export function LibraryScreen({ onOpen }: { onOpen: () => void }) {
                   <IconStar size={22} filled={s.favorite} />
                 </button>
                 <button
-                  className="flex h-12 w-12 items-center justify-center rounded-full text-ink-muted transition hover:text-err motion-safe:active:scale-90"
+                  className="flex h-12 w-12 items-center justify-center rounded-full text-ink-muted transition hover:text-err motion-ok:active:scale-90"
                   aria-label={`${s.title} 삭제`}
                   onClick={() => {
-                    if (window.confirm(`'${s.title}'을(를) 악보함에서 삭제할까요? 저장된 원본 파일도 함께 삭제됩니다.`)) {
-                      // 대기 중인 수정 저장이 끝난 뒤 지워야 지운 곡의 수정이 다시 생기지 않는다 (리뷰 M4)
-                      void act(session.whenEditsSaved().then(() => session.library.remove(s.id)));
-                    }
+                    lastDeleted.current = null;
+                    setPendingDelete(s);
                   }}
+                  aria-haspopup="dialog"
                 >
                   <IconTrash size={20} />
                 </button>
               </div>
-            </li>
+            </m.li>
           ))}
+          </AnimatePresence>
+          )}
         </ul>
       </main>
+      <ConfirmSheet
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        destructive
+        testId="delete-confirm"
+        title="이 곡을 삭제할까요?"
+        description={pendingDelete ? `'${pendingDelete.title}' — 저장된 원본 파일과 고친 운지도 함께 삭제됩니다.` : undefined}
+        confirmLabel="삭제"
+        returnFocus={() =>
+          // 지운 곡의 버튼은 곧 사라지므로 다음 곡(없으면 '파일 추가')으로 (리뷰 M1). 취소면 null → 삭제 버튼으로
+          lastDeleted.current
+            ? (document.querySelector<HTMLElement>(`[data-song-id]:not([data-song-id="${lastDeleted.current}"]) [data-testid="library-item"]`) ?? addRef.current)
+            : null
+        }
+        onConfirm={() => {
+          const target = pendingDelete;
+          lastDeleted.current = target?.id ?? null;
+          // 대기 중인 수정 저장이 끝난 뒤 지워야 지운 곡의 수정이 다시 생기지 않는다 (리뷰 M4)
+          if (target) void act(session.whenEditsSaved().then(() => session.library.remove(target.id)));
+        }}
+      />
     </div>
   );
 }

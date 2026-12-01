@@ -71,8 +71,8 @@ test('다른 선택지와 이유 표시, 고르면 그 번호로 고정 / 마디
   await expect.poll(async () => Object.keys((await snap(page)).edits.fingering).length).toBe(0);
   await page.keyboard.press('Digit1');
   await expect(page.getByTestId('edit-reset')).toBeEnabled();
-  page.once('dialog', (d) => void d.accept());
   await page.getByTestId('edit-reset').click();
+  await page.getByTestId('edit-reset-confirm-confirm').click();
   await expect.poll(async () => (await snap(page)).edits.fingering).toEqual({});
 });
 
@@ -127,7 +127,8 @@ test('리뷰 L12·M3: 악보 빈 곳을 누르면 선택 해제 / 손을 바꾼 
   await expect(page.getByTestId('fingering-panel')).toBeVisible();
   await page.keyboard.press('KeyL');
   const sheet = (await page.getByTestId('sheet').boundingBox())!;
-  await page.mouse.click(sheet.x + sheet.width - 4, sheet.y + sheet.height - 4);
+  // 오른쪽 위 빈 곳 (운지 패널이 커져 악보 영역 아래쪽은 패널과 겹칠 수 있음)
+  await page.mouse.click(sheet.x + sheet.width - 4, sheet.y + 8);
   await expect(page.getByTestId('fingering-panel')).toBeHidden();
   await expect.poll(() => page.evaluate(() => (window as any).__session.getSnapshot().fingeringState)).toBe('ready');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-musicxml').click()]);

@@ -97,13 +97,15 @@ test('설정: 백업 내보내기 → 전체 초기화 → 가져오기로 복�
   await page.getByTestId('backup-export').click();
   const file = info.outputPath('backup.json');
   await (await download).saveAs(file);
-  page.on('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: '전체 초기화' }).click();
+  await expect(page.getByRole('dialog', { name: '모든 데이터를 지울까요?' })).toBeVisible();
+  await page.getByTestId('settings-confirm-confirm').click();
   await expect(page.getByText('✓ 전체 초기화 완료')).toBeVisible();
   await page.getByTestId('nav-library').click();
   await expect(page.getByText('아직 등록한 곡이 없습니다')).toBeVisible();
   await page.getByTestId('nav-settings').click();
   await page.getByTestId('backup-file').setInputFiles(file);
+  await page.getByTestId('settings-confirm-confirm').click();
   await expect(page.getByText('✓ 백업 가져오기 완료')).toBeVisible();
   await page.getByTestId('nav-library').click();
   await expect(page.getByTestId('library-item')).toContainText('two-hand-scale');

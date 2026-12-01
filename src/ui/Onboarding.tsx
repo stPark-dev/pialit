@@ -29,7 +29,7 @@ export function Onboarding({ go }: { go: (to: 'learn' | 'quiz' | 'library', less
           <h2 id="onb-title" className="text-title font-bold">피아노 경험이 어느 정도인가요?</h2>
           <div className="flex flex-col gap-2" role="radiogroup" aria-labelledby="onb-title">
             {LEVELS.map((l) => (
-              <button key={l.id} role="radio" aria-checked={level === l.id} onClick={() => setLevel(l.id)} className="flex items-center gap-3 rounded-control border-2 border-transparent bg-surface-2 p-4 text-left transition motion-safe:active:scale-[0.99] aria-checked:border-accent aria-checked:bg-accent-weak">
+              <button key={l.id} role="radio" aria-checked={level === l.id} onClick={() => setLevel(l.id)} className="flex items-center gap-3 rounded-control border-2 border-transparent bg-surface-2 p-4 text-left transition motion-ok:active:scale-[0.99] aria-checked:border-accent aria-checked:bg-accent-weak">
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold">{l.label}</span>
                   <span className="block text-label text-ink-muted">{l.desc}</span>

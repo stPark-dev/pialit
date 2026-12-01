@@ -6,6 +6,7 @@ import { PianoRollCanvas } from './PianoRollCanvas';
 import { VirtualKeyboard } from './VirtualKeyboard';
 import { TransportBar } from './TransportBar';
 import { IconBack } from './icons';
+import { Segmented } from './motion/Segmented';
 import { StatusLine } from './StatusLine';
 import { PracticeBar, PracticeStatus } from './PracticeBar';
 import { FingeringPanel } from './FingeringPanel';
@@ -62,24 +63,15 @@ export function PracticeScreen({ onBack }: { onBack: () => void }) {
         >
           내보내기
         </button>
-        <div className="segmented" role="group" aria-label="보기">
-          {VIEWS.map((v) => {
+        <Segmented
+          ariaLabel="보기"
+          value={snap.view}
+          onChange={(v) => session.setView(v)}
+          options={VIEWS.map((v) => {
             const disabled = v.needsScore && !hasScore;
-            return (
-              <button
-                key={v.id}
-                className="segmented-item"
-                aria-pressed={snap.view === v.id && !disabled}
-                disabled={disabled}
-                title={disabled ? 'MIDI 파일의 악보 보기는 아직 지원하지 않습니다' : undefined}
-                onClick={() => session.setView(v.id)}
-                data-testid={`view-${v.id}`}
-              >
-                {v.label}
-              </button>
-            );
+            return { id: v.id, label: v.label, disabled, title: disabled ? 'MIDI 파일의 악보 보기는 아직 지원하지 않습니다' : undefined, testId: `view-${v.id}` };
           })}
-        </div>
+        />
       </header>
       {snap.error && <div className="px-4 py-2 text-label text-err" role="alert">✕ {snap.error}</div>}
       {exportNote && <div className="px-4 py-2 text-label text-review" role="status" data-testid="export-note">{exportNote}</div>}

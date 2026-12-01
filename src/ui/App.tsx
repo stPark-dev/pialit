@@ -19,6 +19,10 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { UpdateBanner } from './UpdateBanner';
 import { backButtonAction } from './platform';
 import { IconHome, IconLesson, IconLibrary, IconQuiz, IconSettings } from './icons';
+import { m } from 'motion/react';
+import { ScreenTransition } from './motion/ScreenTransition';
+import { SPRING } from './motion/tokens';
+import { closeTopOverlay } from './motion/logic';
 
 // VexFlow(악보 폰트 포함)를 쓰는 화면은 처음 열 때만 불러온다
 const QuizScreen = lazy(() => import('./QuizScreen').then((m) => ({ default: m.QuizScreen })));
@@ -26,7 +30,7 @@ const LessonScreen = lazy(() => import('./LessonScreen').then((m) => ({ default:
 
 type Screen = 'today' | 'learn' | 'quiz' | 'library' | 'settings' | 'practice';
 type NavScreen = Exclude<Screen, 'practice'>;
-const NAV: { id: NavScreen; label: string; Icon: (p: { size?: number }) => ReactElement }[] = [
+const NAV: { id: NavScreen; label: string; Icon: (p: { size?: number; className?: string }) => ReactElement }[] = [
   { id: 'today', label: '오늘', Icon: IconHome },
   { id: 'learn', label: '레슨', Icon: IconLesson },
   { id: 'quiz', label: '퀴즈', Icon: IconQuiz },
@@ -74,6 +78,7 @@ export function App() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const handle = NativeApp.addListener('backButton', ({ canGoBack }) => {
+      if (closeTopOverlay()) return; // 열린 바텀시트가 있으면 그것부터 닫는다
       const action = backButtonAction(screenRef.current, canGoBack);
       if (action === 'leave-practice') {
         session.close();
@@ -121,13 +126,23 @@ export function App() {
     };
   }, [session]);
 
-  const loading = <div className="p-6 text-label text-ink-muted">준비 중…</div>;
+  // 화면 전환 방향: 탭 순서상 오른쪽이면 앞으로, 연습 화면은 아래에서, 연습에서 돌아오면 뒤로
+  const prevScreen = useRef(screen);
+  const direction = useRef<-1 | 0 | 1>(1);
+  if (prevScreen.current !== screen) {
+    const order = (x: Screen) => NAV.findIndex((n) => n.id === x);
+    direction.current = screen === 'practice' ? 0 : prevScreen.current === 'practice' ? -1 : order(screen) > order(prevScreen.current) ? 1 : -1;
+    prevScreen.current = screen;
+  }
+
+  const loading = <ScreenSkeleton />;
   return (
     <ErrorBoundary onReset={() => backup.resetAll()}>
     <SessionContext.Provider value={session}>
       <QuizContext.Provider value={quiz}>
         <LessonContext.Provider value={lessons}>
           {screen === 'practice' ? (
+            // 연습 화면은 전환 없이 바로 (건반·롤·악보 위치를 움직이지 않음, DESIGN.md §5.4.4)
             <PracticeScreen
               onBack={() => {
                 session.close();
@@ -144,15 +159,21 @@ export function App() {
                     key={n.id}
                     aria-current={screen === n.id ? 'page' : undefined}
                     onClick={() => go(n.id)}
-                    className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-medium text-ink-muted aria-[current=page]:font-bold transition-colors motion-safe:active:scale-95 aria-[current=page]:text-accent sm:h-18 sm:flex-none"
+                    className="flex h-16 flex-1 flex-col items-center justify-center gap-1 text-caption font-medium text-ink-muted transition-colors duration-[var(--motion-quick)] motion-ok:active:scale-95 aria-[current=page]:font-bold aria-[current=page]:text-accent sm:h-18 sm:flex-none"
                     data-testid={`nav-${n.id}`}
                   >
-                    <n.Icon size={24} />
+                    {/* 선택 인디케이터: 탭 사이를 snappy spring으로 미끄러진다 (색 + 위치 + 굵기로 표시) */}
+                    <span className="relative flex h-8 w-14 items-center justify-center">
+                      {screen === n.id && <m.span layoutId="tab-indicator" className="absolute inset-0 rounded-full bg-accent-weak" transition={SPRING.snappy} aria-hidden="true" />}
+                      <n.Icon size={24} className="relative" />
+                    </span>
                     {n.label}
                   </button>
                 ))}
               </nav>
-              <div className="min-h-0 flex-1 overflow-auto">
+              {/* layoutScroll: 스크롤된 상태에서도 목록 레이아웃 전환 위치가 맞게 */}
+              <m.div layoutScroll className="min-h-0 flex-1 overflow-auto">
+                <ScreenTransition id={screen} direction={direction.current}>
                 {screen === 'today' && <TodayScreen go={go} />}
                 {screen === 'learn' && <Suspense fallback={loading}><LessonScreen /></Suspense>}
                 {screen === 'quiz' && <Suspense fallback={loading}><QuizScreen /></Suspense>}
@@ -167,7 +188,8 @@ export function App() {
                     }}
                   />
                 )}
-              </div>
+                </ScreenTransition>
+              </m.div>
             </div>
             </div>
           )}
@@ -175,5 +197,16 @@ export function App() {
       </QuizContext.Provider>
     </SessionContext.Provider>
     </ErrorBoundary>
+  );
+}
+
+/** 지연 로딩 화면의 자리 표시 (실제 화면과 같은 틀, 반복 애니메이션 없음) */
+function ScreenSkeleton() {
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-3 px-4 pt-6" aria-busy="true" aria-label="화면 준비 중">
+      <div className="h-8 w-32 rounded-control bg-surface-2" />
+      <div className="h-40 rounded-card bg-surface" />
+      <div className="h-24 rounded-card bg-surface" />
+    </div>
   );
 }

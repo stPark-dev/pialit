@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { contrast, readTokens } from './contrast';
 import { REQS } from './requirements';
+import { DURATION, EASE, PRESS_SCALE, SPRING } from '../../src/ui/motion/tokens';
 
 const css = readFileSync('src/styles/app.css', 'utf8');
 const light = readTokens(css, /:root\s*\{/);
@@ -32,6 +33,20 @@ const md = [
   '| 전경 / 배경 | 기준 | Light | Dark | 쓰이는 곳 |',
   '|---|---|---|---|---|',
   ...REQS.map(row),
+  '',
+  '## 모션 토큰 (DESIGN.md §5.4.1)',
+  '',
+  '원본: `src/ui/motion/tokens.ts` (CSS 변수와 같은 값인지 `src/ui/motion/tokens.test.ts`가 검사).',
+  '',
+  '| 토큰 | 값 |',
+  '|---|---|',
+  ...Object.entries(DURATION).map(([k, v]) => `| \`--motion-${k}\` | ${v}ms |`),
+  ...Object.entries(EASE).map(([k, v]) => `| \`--ease-${k}\` | \`cubic-bezier(${v.join(', ')})\` |`),
+  `| \`--press-scale\` | ${PRESS_SCALE} |`,
+  '',
+  '| Spring | stiffness | damping | mass | 감쇠비 |',
+  '|---|---|---|---|---|',
+  ...Object.entries(SPRING).map(([k, v]) => `| \`${k}\` | ${v.stiffness} | ${v.damping} | ${v.mass} | ${(v.damping / (2 * Math.sqrt(v.stiffness * v.mass))).toFixed(2)} |`),
   '',
   '## 브랜드 값에서 바꾼 것',
   '',

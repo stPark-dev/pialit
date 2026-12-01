@@ -1,4 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { m } from 'motion/react';
+import { ConfirmSheet } from './motion/BottomSheet';
+import { bezier, cssDuration } from './motion/tokens';
+import { useMotionReady } from './motion/MotionRoot';
 import { IconClose, IconNext, IconPrev } from './icons';
 import { useSession } from './session-context';
 import { editorKeyAction } from './fingering-keys';
@@ -18,6 +22,8 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
   // 단축키: ,/. 이전·다음 음(선택이 없으면 첫 음 — 키보드만으로 편집 시작, 리뷰 M6)
   // 음을 선택했을 때만: 1~5 고정, 0 해제, L/R 손, Esc 닫기
   const hasSong = !!snap.song;
+  const [confirmReset, setConfirmReset] = useState(false);
+  const ready = useMotionReady();
   useEffect(() => {
     if (!hasSong) return;
     const onKey = (e: KeyboardEvent) => {
@@ -51,7 +57,11 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
   const editedCount = Object.keys(snap.edits?.fingering ?? {}).length + Object.keys(snap.edits?.hand ?? {}).length;
 
   return (
-    <section className="rounded-t-card bg-surface px-3 py-3 shadow-bar sm:px-4" aria-label="손가락 번호 고치기" data-testid="fingering-panel">
+    <m.section
+      initial={ready ? { opacity: 0, y: 8 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: cssDuration('quick'), ease: bezier('enter') }}
+      className="rounded-t-card bg-surface px-3 py-3 shadow-bar sm:px-4" aria-label="손가락 번호 고치기" data-testid="fingering-panel">
       <div className="flex flex-wrap items-center gap-2">
         <button className={btn} onClick={() => session.selectAdjacent(-1)} aria-label="이전 음 (,)"><IconPrev size={20} /></button>
         <p className="min-w-0 flex-1 text-label" data-testid="edit-selected">
@@ -111,7 +121,7 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
           disabled={editedCount === 0}
           onClick={(e) => {
             e.currentTarget.blur();
-            if (window.confirm(`이 곡에서 고친 번호·손 ${editedCount}개를 모두 되돌릴까요?`)) session.resetEdits();
+            setConfirmReset(true);
           }}
           data-testid="edit-reset"
         >
@@ -119,7 +129,17 @@ export function FingeringPanel({ snap, naming }: { snap: SessionSnapshot; naming
         </button>
         <Legend />
       </div>
-    </section>
+      <ConfirmSheet
+        open={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        destructive
+        testId="edit-reset-confirm"
+        title="내 수정을 모두 되돌릴까요?"
+        description={`이 곡에서 고친 번호·손 ${editedCount}개를 지우고 추천 운지로 돌아갑니다.`}
+        confirmLabel="되돌리기"
+        onConfirm={() => session.resetEdits()}
+      />
+    </m.section>
   );
 }
 

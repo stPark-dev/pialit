@@ -5,7 +5,7 @@ export const REQS: Req[] = [
   // 텍스트 4.5:1
   ['ink', 'bg', 4.5, '본문'], ['ink', 'surface', 4.5, '카드 본문'], ['ink', 'surface-2', 4.5, '컨트롤 바 텍스트'],
   ['ink-muted', 'bg', 4.5, '상태 줄'], ['ink-muted', 'surface', 4.5, '카드 보조 텍스트'], ['ink-muted', 'surface-2', 4.5, '시간 표시'],
-  ['on-accent', 'accent', 4.5, '주요 버튼·선택된 보기'],
+  ['on-accent', 'accent', 4.5, '주요 버튼·선택된 보기'], ['on-accent', 'err', 4.5, '삭제·초기화 확인 버튼'],
   ['on-accent-weak', 'accent-weak', 4.5, '보조 버튼(옅은 파랑 바탕) 텍스트'], ['accent', 'surface', 4.5, '파란 링크·강조 텍스트'],
   ['err', 'bg', 4.5, '오류 메시지'], ['err', 'surface-2', 4.5, '보조 버튼의 빨간 글자(초기화·다시 시도)'], ['ok', 'surface', 4.5, '정답 텍스트'], ['review', 'bg', 4.5, '상태 줄 검토 필요'],
   ['review', 'surface', 4.5, '롤 검토 배지(surface 바탕)'], ['hand-lh-ink', 'surface', 4.5, '왼손 텍스트'],

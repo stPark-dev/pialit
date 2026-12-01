@@ -6,6 +6,8 @@ import { useSession } from './session-context';
 import { useLessons, useLessonSnapshot } from './lesson-context';
 import { Onboarding } from './Onboarding';
 import { IconChevronRight, PialitMark } from './icons';
+import { AnimatedNumber, ProgressBar } from './motion/Feedback';
+import { readStat, saveStat } from './motion/logic';
 
 const WEEK = 7 * 86_400_000;
 
@@ -104,11 +106,34 @@ export function TodayScreen({ go }: { go: (screen: 'quiz' | 'library' | 'practic
         {week instanceof Error ? (
           failed('학습 기록')
         ) : (
-          <p className="tabular mt-1 text-title font-bold">
-            {week === null ? '불러오는 중…' : week.length === 0 ? '아직 푼 문제가 없습니다.' : `퀴즈 ${week.length}문제 · 정답률 ${Math.round((correct / week.length) * 100)}%`}
-          </p>
+          week !== null && week.length > 0 ? (
+            <WeekStat count={week.length} pct={Math.round((correct / week.length) * 100)} />
+          ) : (
+            <p className="tabular mt-1 text-title font-bold">{week === null ? '불러오는 중…' : '아직 푼 문제가 없습니다.'}</p>
+          )
         )}
       </section>
     </div>
+  );
+}
+
+/** 지난 7일 통계: 지난번에 본 값과 다를 때만 숫자를 보간하고 막대를 키운다 (스크린리더에는 최종 문장만) */
+function WeekStat({ count, pct }: { count: number; pct: number }) {
+  const fromCount = readStat('week-count', count);
+  const fromPct = readStat('week-pct', pct);
+  useEffect(() => {
+    saveStat('week-count', count);
+    saveStat('week-pct', pct);
+  }, [count, pct]);
+  return (
+    <>
+      <p className="tabular mt-1 text-title font-bold">
+        <span aria-hidden="true">
+          퀴즈 <AnimatedNumber value={count} from={fromCount} />문제 · 정답률 <AnimatedNumber value={pct} from={fromPct} format={(n) => `${Math.round(n)}%`} />
+        </span>
+        <span className="sr-only">{`퀴즈 ${count}문제 · 정답률 ${pct}%`}</span>
+      </p>
+      <ProgressBar className="mt-3" value={pct / 100} from={fromPct / 100} tone="ok" label="지난 7일 정답률" />
+    </>
   );
 }

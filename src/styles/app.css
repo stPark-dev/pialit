@@ -2,6 +2,14 @@
 
 /* dark: variant = .dark class on an ancestor */
 @custom-variant dark (&:where(.dark, .dark *));
+/* 모션 허용: 시스템 '동작 줄이기'가 꺼져 있고 앱 설정(.reduce-motion)도 아닐 때만 (DESIGN.md §5.4.5) */
+@custom-variant motion-ok {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:not(.reduce-motion, .reduce-motion *)) {
+      @slot;
+    }
+  }
+}
 
 /* Raw palette — read by Canvas/SVG renderers via getComputedStyle.
    값은 DESIGN.md §5.1, 대비는 tests/design-tokens.test.ts가 검사한다 (측정표: design/tokens.md) */
@@ -181,9 +189,21 @@
   --radius-card: 20px;
   --radius-note: 3px;
 
-  --ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --duration-fast: 120ms;
-  --duration-base: 200ms;
+  /* 모션 토큰 (DESIGN.md §5.4.1) — src/ui/motion/tokens.ts와 같은 값 (tokens.test.ts가 검사) */
+  --motion-instant: 0ms;
+  --motion-fast: 100ms;
+  --motion-quick: 150ms;
+  --motion-normal: 220ms;
+  --motion-smooth: 300ms;
+  --motion-slow: 450ms;
+  --motion-achievement: 600ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --press-scale: 0.97;
+  --ease-out: var(--ease-enter);
+  --duration-fast: var(--motion-fast);
+  --duration-base: var(--motion-normal);
 }
 
 body {
@@ -202,10 +222,11 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 /* 공통 컴포넌트 (토스풍: 테두리 없는 흰 카드, 큰 둥근 버튼, 누를 때 살짝 줄어듦). @utility라 hover:·aria-pressed: 등 변형도 쓸 수 있다 */
 @utility btn {
     @apply inline-flex h-12 min-w-12 items-center justify-center gap-1.5 rounded-control px-5 text-body font-semibold whitespace-nowrap
-      transition-[scale,background-color,opacity] duration-[var(--duration-fast)] ease-out select-none
-      motion-safe:active:scale-[0.97] disabled:cursor-default disabled:opacity-40;
+      transition-[scale,background-color,opacity] duration-[var(--motion-fast)] ease-[var(--ease-standard)] select-none
+      motion-ok:active:scale-[var(--press-scale)] disabled:cursor-default disabled:opacity-40;
   }
 @utility btn-primary { @apply bg-accent text-on-accent; }
+@utility btn-danger { @apply bg-err text-on-accent; }
 @utility btn-weak { @apply bg-accent-weak text-on-accent-weak; }
 @utility btn-ghost { @apply bg-surface-2 text-ink; }
 @utility btn-plain { @apply bg-transparent text-ink-muted hover:bg-surface-2; }
@@ -217,12 +238,6 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 @utility screen-header { @apply flex items-center gap-3 px-5 pt-6 pb-3; }
 @utility screen-title { @apply flex-1 text-screen font-bold text-ink; }
 /* 커스텀 유틸끼리 같은 속성을 겹쳐 쓰지 않는다(btn-lg+btn-sm 등) — 덮어쓰기는 일반 유틸(h-12, text-err…)로만. 순서는 Tailwind 정렬에 맡겨져 보장되지 않는다 */
-/* 세그먼트 컨트롤 (토스풍: 회색 트랙 + 선택 칸만 흰 바탕, 글자는 파랑·굵게 — 바탕 차이만으로는 상태가 안 보임) — 그룹에 segmented, 칸 버튼에 segmented-item */
-@utility segmented { @apply flex shrink-0 rounded-control bg-surface-2 p-1; }
-@utility segmented-item {
-  @apply h-11 min-w-11 rounded-[11px] px-3 text-label font-semibold text-ink-muted transition
-    aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-accent aria-pressed:shadow-card disabled:opacity-40;
-}
 /* 토글 스위치 (input[type=checkbox]에 적용 — 접근성은 기본 체크박스 그대로) */
 @utility switch {
   @apply relative h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full bg-ink-muted/70 transition-colors duration-[var(--duration-base)]
@@ -231,6 +246,11 @@ h1, h2, h3 { letter-spacing: -0.02em; }
 }
 @utility seg { @apply btn btn-sm btn-ghost shrink-0 aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:disabled:opacity-100; }
 
+/* 앱 설정의 동작 줄이기: 시스템 설정과 같게 CSS 전환도 즉시 (색 변화 정도만 남는 짧은 값) */
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  transition-duration: 1ms !important;
+  animation-duration: 1ms !important;
+}
 html, body, #root { height: 100%; }
 body { margin: 0; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 /* 안드로이드 앱·홈 화면 설치 시 화면이 상태바·내비게이션 바 밑까지 그려지므로 그만큼 비운다 (데스크톱은 0) */

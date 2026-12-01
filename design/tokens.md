@@ -52,6 +52,7 @@
 | `ink-muted` / `surface` | 4.5:1 | 7.11 | 7.69 | 카드 보조 텍스트 |
 | `ink-muted` / `surface-2` | 4.5:1 | 6.06 | 6.68 | 시간 표시 |
 | `on-accent` / `accent` | 4.5:1 | 5.10 | 6.97 | 주요 버튼·선택된 보기 |
+| `on-accent` / `err` | 4.5:1 | 5.34 | 7.61 | 삭제·초기화 확인 버튼 |
 | `on-accent-weak` / `accent-weak` | 4.5:1 | 5.71 | 6.64 | 보조 버튼(옅은 파랑 바탕) 텍스트 |
 | `accent` / `surface` | 4.5:1 | 5.10 | 6.29 | 파란 링크·강조 텍스트 |
 | `err` / `bg` | 4.5:1 | 4.84 | 7.61 | 오류 메시지 |
@@ -78,6 +79,30 @@
 | `key-black` / `key-white` | 3:1 | 17.78 | 14.13 | 검은/흰 건반 구분 |
 | `key-held` / `key-white` | 3:1 | 6.25 | 4.97 | 누른 흰 건반 |
 | `on-key-held` / `key-held` | 4.5:1 | 6.25 | 6.25 | 강조 건반 위 라벨·운지 번호 |
+
+## 모션 토큰 (DESIGN.md §5.4.1)
+
+원본: `src/ui/motion/tokens.ts` (CSS 변수와 같은 값인지 `src/ui/motion/tokens.test.ts`가 검사).
+
+| 토큰 | 값 |
+|---|---|
+| `--motion-instant` | 0ms |
+| `--motion-fast` | 100ms |
+| `--motion-quick` | 150ms |
+| `--motion-normal` | 220ms |
+| `--motion-smooth` | 300ms |
+| `--motion-slow` | 450ms |
+| `--motion-achievement` | 600ms |
+| `--ease-standard` | `cubic-bezier(0.2, 0, 0, 1)` |
+| `--ease-enter` | `cubic-bezier(0, 0, 0.2, 1)` |
+| `--ease-exit` | `cubic-bezier(0.4, 0, 1, 1)` |
+| `--press-scale` | 0.97 |
+
+| Spring | stiffness | damping | mass | 감쇠비 |
+|---|---|---|---|---|
+| `snappy` | 500 | 35 | 0.7 | 0.94 |
+| `smooth` | 320 | 32 | 1 | 0.89 |
+| `gentle` | 180 | 26 | 1 | 0.97 |
 
 ## 브랜드 값에서 바꾼 것
 

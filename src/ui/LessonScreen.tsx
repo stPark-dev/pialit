@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { IconBack, IconChevronRight } from './icons';
+import { ScreenTransition } from './motion/ScreenTransition';
+import { CheckDraw, ProgressBar, Reveal } from './motion/Feedback';
+import { haptic } from './haptics';
 import { useLessons, useLessonSnapshot } from './lesson-context';
 import { useQuizSnapshot } from './quiz-context';
 import { StaffView } from './StaffView';
@@ -23,8 +26,15 @@ export function LessonScreen() {
   useEffect(() => {
     void lessons.init();
   }, [lessons]);
-  if (snap.current) return <LessonPlayer lesson={snap.current} />;
+  // 목록 ↔ 레슨: 들어갈 때 앞으로, 나올 때 뒤로
+  if (snap.current)
+    return (
+      <ScreenTransition id={`lesson-${snap.current.id}`} direction={1}>
+        <LessonPlayer lesson={snap.current} />
+      </ScreenTransition>
+    );
   return (
+    <ScreenTransition id="lesson-list" direction={-1}>
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pb-8 sm:px-6">
       <h1 className="px-1 pt-6 text-screen font-bold">레슨</h1>
       {snap.error && <p className="text-label text-err" role="alert">✕ {snap.error}</p>}
@@ -56,6 +66,7 @@ export function LessonScreen() {
         </section>
       ))}
     </div>
+    </ScreenTransition>
   );
 }
 
@@ -78,6 +89,18 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const last = i === lesson.steps.length - 1;
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus(), [i]);
+  // 스텝 이동 방향 (다음 = 오른쪽에서, 이전 = 왼쪽에서)
+  const prevStep = useRef(i);
+  const stepDir = useRef<-1 | 1>(1);
+  if (prevStep.current !== i) {
+    stepDir.current = i > prevStep.current ? 1 : -1;
+    prevStep.current = i;
+  }
+  const wasCompleted = useRef(progress.completed);
+  useEffect(() => {
+    if (progress.completed && !wasCompleted.current) void haptic('complete');
+    wasCompleted.current = progress.completed;
+  }, [progress.completed]);
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 px-4 pt-4 pb-8 sm:px-6" data-testid="lesson-player">
@@ -85,15 +108,21 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
         <button className="btn btn-plain btn-sm -ml-2" onClick={() => lessons.close()}><IconBack size={18} />레슨 목록</button>
         <span className="tabular" data-testid="lesson-step">스텝 {i + 1} / {lesson.steps.length}</span>
       </div>
+      <ProgressBar value={(i + 1) / lesson.steps.length} label="레슨 진행" className="-mt-2" />
       <h1 ref={headingRef} tabIndex={-1} className="px-1 text-screen font-bold outline-none">{lesson.title}</h1>
       {snap.review && <p className="text-label text-ink-muted">✓ 완료한 레슨 — 복습 중입니다</p>}
       {snap.error && <p className="text-label text-err" role="alert">✕ {snap.error} (진행은 저장되지 않습니다)</p>}
-      <StepView key={`${lesson.id}:${i}`} step={step} passed={interactivePassed} naming={naming} onPass={() => void lessons.pass(i)} />
+      <ScreenTransition id={`${lesson.id}:${i}`} direction={stepDir.current}>
+        <StepView step={step} passed={interactivePassed} naming={naming} onPass={() => void lessons.pass(i)} />
+      </ScreenTransition>
       {progress.completed && last && (
-        <div className="card border-2 border-ok p-5" role="status">
-          <p className="text-title font-bold text-ok">✓ 레슨 완료</p>
-          {snap.following && <p className="text-label text-ink-muted">다음 레슨: {snap.following.title}</p>}
-        </div>
+        <Reveal className="card flex items-center gap-4 border-2 border-ok p-5">
+          <CheckDraw size={48} className="shrink-0 text-ok" />
+          <div role="status">
+            <p className="text-title font-bold text-ok">✓ 레슨 완료</p>
+            {snap.following && <p className="text-label text-ink-muted">다음 레슨: {snap.following.title}</p>}
+          </div>
+        </Reveal>
       )}
       <div className="grid grid-cols-[1fr_2fr] gap-2">
         <button className={secondary} disabled={i === 0} onClick={() => void lessons.goTo(i - 1)}>이전</button>
@@ -135,7 +164,10 @@ function TryStep({ step, passed, naming, onPass }: { step: Extract<LessonStep, {
   const press = (midi: number) => {
     const r = checker.press(midi);
     setRes(r);
-    if (r.status === 'pass' && !passed) onPass();
+    if (r.status === 'pass' && !passed) {
+      void haptic('correct');
+      onPass();
+    }
   };
 
   return (
@@ -192,7 +224,7 @@ function MiniQuiz({ step, passed, naming, onPass }: { step: Extract<LessonStep, 
           {item.type === 'T01' ? (
             <div className="grid w-full max-w-xl grid-cols-7 gap-2" role="group" aria-label="계이름">
               {LETTERS.map((s) => (
-                <button key={s} className="h-16 rounded-control bg-surface-2 text-title font-bold transition motion-safe:active:scale-95" onClick={() => answer(checkAnswer(item, { kind: 'step', step: s }), noteName(s, naming))} data-testid={`answer-${s}`}>
+                <button key={s} className="h-16 rounded-control bg-surface-2 text-title font-bold transition motion-ok:active:scale-95" onClick={() => answer(checkAnswer(item, { kind: 'step', step: s }), noteName(s, naming))} data-testid={`answer-${s}`}>
                   {noteName(s, naming)}
                 </button>
               ))}

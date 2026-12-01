@@ -63,8 +63,9 @@ test('악보함: 즐겨찾기 토글, 삭제(확인 후)', async ({ page }) => {
   const star = page.getByRole('button', { name: 'two-hand-scale 즐겨찾기' });
   await star.click();
   await expect(star).toHaveAttribute('aria-pressed', 'true');
-  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'two-hand-scale 삭제' }).click();
+  await expect(page.getByRole('dialog', { name: '이 곡을 삭제할까요?' })).toBeVisible();
+  await page.getByTestId('delete-confirm-confirm').click();
   await expect(page.getByText('아직 등록한 곡이 없습니다')).toBeVisible();
 });
 

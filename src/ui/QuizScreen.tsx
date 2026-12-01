@@ -1,3 +1,9 @@
+import { m } from 'motion/react';
+import { AnimatedNumber, CheckDraw, ProgressBar, Reveal } from './motion/Feedback';
+import { SPRING } from './motion/tokens';
+import { ScreenTransition } from './motion/ScreenTransition';
+import { useMotionReady } from './motion/MotionRoot';
+import { haptic } from './haptics';
 import { useEffect, useMemo } from 'react';
 import { useQuiz, useQuizSnapshot } from './quiz-context';
 import { useSession } from './session-context';
@@ -39,9 +45,12 @@ export function QuizScreen() {
   return (
     <div className="mx-auto flex h-full max-w-4xl flex-col overflow-auto px-4 pt-6 pb-6 sm:px-6">
       {snap.error && <div className="mb-3 text-label text-err" role="alert">✕ {snap.error}</div>}
-      {snap.phase === 'idle' && <QuizHome />}
-      {(snap.phase === 'question' || snap.phase === 'feedback') && <QuizRunner />}
-      {snap.phase === 'summary' && <QuizSummary />}
+      {/* 홈 → 문제 → 결과: 진행 방향으로 전환. 문제 사이(같은 세션)는 전환 없이 즉시 바뀐다 */}
+      <ScreenTransition id={snap.phase === 'feedback' ? 'question' : snap.phase} direction={snap.phase === 'idle' ? -1 : 1}>
+        {snap.phase === 'idle' && <QuizHome />}
+        {(snap.phase === 'question' || snap.phase === 'feedback') && <QuizRunner />}
+        {snap.phase === 'summary' && <QuizSummary />}
+      </ScreenTransition>
     </div>
   );
 }
@@ -154,11 +163,13 @@ function QuizRunner() {
   const naming = snap.settings.naming;
   const [lo, hi] = useMemo(() => quizKeyboardRange(item.clef, snap.settings.quiz.includeLedger), [item.clef, snap.settings.quiz.includeLedger]);
   const feedback = snap.phase === 'feedback';
+  const ready = useMotionReady();
 
   // 답한 뒤 정답 음을 들려주고, 정답이면 300ms 후 자동 진행 (DESIGN.md §3.4)
   useEffect(() => {
     if (!feedback || !last) return;
     session.audio.noteOn('quiz:answer', item.note.midi, 0.6);
+    if (last.correct) void haptic('correct'); // 오답에는 진동하지 않는다 (DESIGN.md §5.4.3)
     const off = setTimeout(() => session.audio.noteOff('quiz:answer'), 700);
     const adv = last.correct && snap.settings.autoAdvance ? setTimeout(() => quiz.next(), 300) : undefined;
     return () => {
@@ -203,6 +214,7 @@ function QuizRunner() {
         <span>{TYPE_LABEL[item.type]} · {CLEF_LABEL[item.clef]}</span>
         <button className="btn btn-plain btn-sm" onClick={() => quiz.quit()}>그만하기</button>
       </div>
+      <ProgressBar className="-mt-3 w-full" value={(snap.position - (feedback ? 0 : 1)) / Math.max(1, snap.length)} label="퀴즈 진행" />
 
       {item.type !== 'T03' && <StaffNote clef={item.clef} note={item.note} />}
       {item.type === 'T03' && <p className="text-body">표시된 건반의 음을 오선에서 고르세요</p>}
@@ -217,7 +229,7 @@ function QuizRunner() {
                 key={step}
                 disabled={feedback}
                 onClick={() => void quiz.answer({ kind: 'step', step })}
-                className={`h-16 rounded-control text-title font-bold shadow-card transition motion-safe:active:scale-95 disabled:cursor-default ${isAnswer ? 'bg-ok text-on-accent' : isWrong ? 'bg-err text-on-accent' : 'bg-surface'}`}
+                className={`h-16 rounded-control text-title font-bold shadow-card transition motion-ok:active:scale-95 disabled:cursor-default ${isAnswer ? 'bg-ok text-on-accent' : isWrong ? 'bg-err text-on-accent' : 'bg-surface'}`}
                 aria-keyshortcuts={String(i + 1)}
                 data-testid={`answer-${step}`}
               >
@@ -245,7 +257,7 @@ function QuizRunner() {
                 key={`${c.step}${c.octave}`}
                 disabled={feedback}
                 onClick={() => void quiz.answer({ kind: 'note', step: c.step, octave: c.octave })}
-                className={`relative rounded-card border-4 bg-score-paper p-1 shadow-card transition motion-safe:active:scale-[0.98] ${isAnswer ? 'border-ok' : isWrong ? 'border-err' : 'border-transparent'}`}
+                className={`relative rounded-card border-4 bg-score-paper p-1 shadow-card transition motion-ok:active:scale-[0.98] ${isAnswer ? 'border-ok' : isWrong ? 'border-err' : 'border-transparent'}`}
                 aria-label={`보기 ${i + 1}: ${describeNote(c, item.clef)}${isAnswer ? ', 정답' : isWrong ? ', 고른 답' : ''}`}
                 aria-keyshortcuts={String(i + 1)}
                 data-testid="choice"
@@ -261,15 +273,15 @@ function QuizRunner() {
       <div className="min-h-16 text-center" aria-live="polite" data-testid="quiz-feedback">
         {feedback && last && (
           last.correct ? (
-            <div className="flex flex-col items-center gap-2">
+            <m.div className="flex flex-col items-center gap-2" initial={ready ? { opacity: 0, y: 4 } : false} animate={{ opacity: 1, y: 0 }} transition={SPRING.snappy}>
               <p className="text-title font-bold text-ok">✓ 정답 · {last.timed ? sec(last.responseMs) : '시간 측정 제외'}</p>
               {!snap.settings.autoAdvance && <button className={primary} onClick={() => quiz.next()} autoFocus>다음</button>}
-            </div>
+            </m.div>
           ) : (
-            <div className="flex flex-col items-center gap-2">
+            <m.div className="flex flex-col items-center gap-2" initial={ready ? { opacity: 0, y: 4 } : false} animate={{ opacity: 1, y: 0 }} transition={SPRING.snappy}>
               <p className="text-title font-bold text-err">✕ 오답 — 정답은 {noteName(item.note.step, naming)}{item.note.octave}</p>
               <button className={primary} onClick={() => quiz.next()} autoFocus>다음</button>
-            </div>
+            </m.div>
           )
         )}
       </div>
@@ -282,28 +294,38 @@ function QuizSummary() {
   const snap = useQuizSnapshot();
   const s = snap.summary!;
   const naming = snap.settings.naming;
+  const pct = Math.round((s.correct / Math.max(1, s.total)) * 100);
+  useEffect(() => void haptic('complete'), []);
   return (
     <section className="flex flex-col gap-4" data-testid="quiz-summary">
-      <h1 className="px-1 text-screen font-bold">세션 결과</h1>
+      <Reveal className="flex items-center gap-3 px-1">
+        <CheckDraw size={44} className="text-ok" />
+        <h1 className="text-screen font-bold">세션 결과</h1>
+      </Reveal>
       <div className="tabular grid grid-cols-3 gap-3">
-        {[
-          ['정답률', `${Math.round((s.correct / Math.max(1, s.total)) * 100)}%`],
-          ['맞힌 문제', `${s.correct} / ${s.total}`],
-          ['응답 시간 중앙값', sec(s.medianMs)],
-        ].map(([k, v]) => (
-          <div key={k} className="card p-4">
-            <div className="text-label text-ink-muted">{k}</div>
-            <div className="text-screen font-bold">{v}</div>
-          </div>
-        ))}
+        <Reveal index={1} className="card p-4">
+          <div className="text-label text-ink-muted">정답률</div>
+          <AnimatedNumber className="block text-screen font-bold" value={pct} from={0} format={(n) => `${Math.round(n)}%`} />
+          <ProgressBar className="mt-2" value={pct / 100} from={0} tone="ok" label="정답률" />
+        </Reveal>
+        <Reveal index={2} className="card p-4">
+          <div className="text-label text-ink-muted">맞힌 문제</div>
+          <AnimatedNumber className="block text-screen font-bold" value={s.correct} from={0} format={(n) => `${Math.round(n)} / ${s.total}`} />
+        </Reveal>
+        <Reveal index={3} className="card p-4">
+          <div className="text-label text-ink-muted">응답 시간 중앙값</div>
+          <div className="text-screen font-bold">{sec(s.medianMs)}</div>
+        </Reveal>
       </div>
-      {s.wrongKeys.length > 0 && <p className="text-body">✕ 틀린 음: {s.wrongKeys.map((k) => nameOf(k, naming)).join(', ')} — 다음 세션에서 먼저 다시 냅니다.</p>}
-      {s.slowKeys.length > 0 && <p className="text-body text-ink-muted">느렸던 음: {s.slowKeys.map((k) => nameOf(k, naming)).join(', ')}</p>}
-      <p className="text-label text-ink-muted">지금 복습할 문제 {snap.dueCount}개</p>
-      <div className="grid grid-cols-2 gap-2">
+      <Reveal index={4} className="flex flex-col gap-2">
+        {s.wrongKeys.length > 0 && <p className="text-body">✕ 틀린 음: {s.wrongKeys.map((k) => nameOf(k, naming)).join(', ')} — 다음 세션에서 먼저 다시 냅니다.</p>}
+        {s.slowKeys.length > 0 && <p className="text-body text-ink-muted">느렸던 음: {s.slowKeys.map((k) => nameOf(k, naming)).join(', ')}</p>}
+        <p className="text-label text-ink-muted">지금 복습할 문제 {snap.dueCount}개</p>
+      </Reveal>
+      <Reveal index={5} className="grid grid-cols-2 gap-2">
         <button className={primary} onClick={() => void quiz.start()}>한 번 더</button>
         <button className={secondary} onClick={() => quiz.quit()}>퀴즈 홈</button>
-      </div>
+      </Reveal>
     </section>
   );
 }

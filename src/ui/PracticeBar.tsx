@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { IconNext, IconPrev } from './icons';
+import { Segmented } from './motion/Segmented';
 import { useSession } from './session-context';
 import type { SessionSnapshot } from '../app/practice-session';
 import type { PracticeMode } from '../app/practice-coach';
@@ -54,20 +55,12 @@ export function PracticeBar({ snap }: { snap: SessionSnapshot }) {
   const loopLabel = (b: number) => (song ? measureAt(song.measures, b) + 1 : 0);
   return (
     <div className="flex flex-wrap items-center gap-2 bg-surface px-3 pt-2 pb-1 sm:px-4" data-testid="practice-bar">
-      <div className="segmented" role="group" aria-label="연습 모드">
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            className="segmented-item"
-            aria-pressed={snap.mode === m.id}
-            title={m.hint}
-            onClick={() => session.setMode(m.id)}
-            data-testid={`mode-${m.id}`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        ariaLabel="연습 모드"
+        value={snap.mode}
+        onChange={(m) => session.setMode(m)}
+        options={MODES.map((m) => ({ id: m.id, label: m.label, title: m.hint, testId: `mode-${m.id}` }))}
+      />
       <button className={chip} disabled={!song} onClick={() => session.seekMeasure(-1)} aria-label="이전 마디" aria-keyshortcuts="ArrowLeft"><IconPrev size={20} /></button>
       <span ref={measureRef} className="tabular min-w-20 text-center text-label text-ink-muted" data-testid="measure">—</span>
       <button className={chip} disabled={!song} onClick={() => session.seekMeasure(1)} aria-label="다음 마디" aria-keyshortcuts="ArrowRight"><IconNext size={20} /></button>

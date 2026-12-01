@@ -1,6 +1,15 @@
 import { useRef, useState } from 'react';
 import { useQuiz, useQuizSnapshot } from './quiz-context';
-import { PialitMark } from './icons';
+import { IconCheck, IconChevronRight, PialitMark } from './icons';
+import { Segmented } from './motion/Segmented';
+import { BottomSheet, ConfirmSheet } from './motion/BottomSheet';
+import { getHapticsEnabled, getMotionPref, setHapticsEnabled, setMotionPref } from './device-prefs';
+import { haptic } from './haptics';
+import { clearStats } from './motion/logic';
+import { Capacitor } from '@capacitor/core';
+
+/** 진동을 낼 수 없는 환경(데스크톱 브라우저 등)에서는 햅틱 설정을 보이지 않는다 */
+const hapticsSupported = Capacitor.isNativePlatform() || (typeof navigator !== 'undefined' && 'vibrate' in navigator);
 import { getThemeMode, setThemeMode, type ThemeMode } from './theme-mode';
 import type { NamingSystem } from '../core/quiz/staff';
 import type { BackupService } from '../app/backup-service';
@@ -25,6 +34,10 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
   const [theme, setTheme] = useState<ThemeMode>(getThemeMode);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [namingOpen, setNamingOpen] = useState(false);
+  const [confirm, setConfirm] = useState<null | 'reset' | { file: File }>(null);
+  const [reduceMotion, setReduceMotion] = useState(() => getMotionPref() === 'reduce');
+  const [haptics, setHaptics] = useState(getHapticsEnabled);
 
   const run = async (what: string, fn: () => Promise<void>) => {
     try {
@@ -54,24 +67,46 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
         <h2 id="set-display" className="section-title">표시</h2>
         <fieldset className="mt-3">
           <legend className="text-label font-medium text-ink-muted">테마</legend>
-          {/* 세그먼트 버튼: 라디오는 시각적으로만 숨기고(키보드·스크린리더 그대로), 선택된 칸을 흰 바탕으로 띄운다 */}
-          <div className="mt-2 grid grid-cols-[1.7fr_1fr_1fr] gap-1 rounded-control bg-surface-2 p-1">
-            {THEMES.map((t) => (
-              <label key={t.id} className="relative cursor-pointer">
-                <input type="radio" name="theme" className="peer absolute inset-0 z-10 cursor-pointer opacity-0" checked={theme === t.id} onChange={() => (setTheme(t.id), setThemeMode(t.id))} />
-                <span className="flex h-11 items-center justify-center rounded-[11px] px-2 text-center text-label font-semibold whitespace-nowrap text-ink-muted transition peer-checked:bg-surface peer-checked:font-bold peer-checked:text-accent peer-checked:shadow-card peer-focus-visible:outline-2 peer-focus-visible:outline-accent">
-                  {t.label}
-                </span>
-              </label>
-            ))}
-          </div>
+          <Segmented
+            className="mt-2"
+            name="theme"
+            ariaLabel="테마"
+            options={THEMES}
+            value={theme}
+            onChange={(t) => (setTheme(t), setThemeMode(t))}
+          />
         </fieldset>
-        <label className="mt-5 flex items-center justify-between gap-3">
-          <span className="text-body font-medium">계이름 표기</span>
-          <select className="h-11 rounded-control border-0 bg-surface-2 px-3 font-semibold text-ink" value={snap.settings.naming} onChange={(e) => void quiz.updateSettings({ naming: e.target.value as NamingSystem })}>
-            {NAMING.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}
-          </select>
+        {/* 선택은 바텀시트 (DESIGN.md §1.1: 간단한 선택은 시트로 점진 공개) */}
+        <button type="button" className="mt-4 -mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-control px-2 py-2.5 text-left transition-colors focus-visible:outline-offset-[-2px] active:bg-surface-2" onClick={() => setNamingOpen(true)} aria-haspopup="dialog" data-testid="naming-open">
+          <span className="flex-1 text-body font-medium">계이름 표기</span>
+          <span className="text-body font-semibold text-accent">{NAMING.find((n) => n.id === snap.settings.naming)?.label}</span>
+          <IconChevronRight size={20} className="text-ink-muted" />
+        </button>
+        <label className="mt-2 flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-body font-medium">동작 줄이기</span>
+            <span className="block text-label text-ink-muted">화면 전환·누름·숫자 애니메이션을 줄입니다. 기기의 동작 줄이기 설정도 따릅니다</span>
+          </span>
+          <input type="checkbox" className="switch" checked={reduceMotion} onChange={(e) => (setReduceMotion(e.target.checked), setMotionPref(e.target.checked ? 'reduce' : 'system'))} />
         </label>
+        {hapticsSupported && (
+        <label className="mt-4 flex items-center justify-between gap-4">
+          <span>
+            <span className="block text-body font-medium">햅틱</span>
+            <span className="block text-label text-ink-muted">선택·정답·완료 때 가볍게 진동 (건반 연주에는 쓰지 않음)</span>
+          </span>
+          <input
+            type="checkbox"
+            className="switch"
+            checked={haptics}
+            onChange={(e) => {
+              setHaptics(e.target.checked);
+              setHapticsEnabled(e.target.checked);
+              if (e.target.checked) void haptic('selection');
+            }}
+          />
+        </label>
+        )}
       </section>
       <section className={card} aria-labelledby="set-quiz">
         <h2 id="set-quiz" className="section-title">퀴즈</h2>
@@ -105,15 +140,12 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
                 setStatus({ ok: false, text: `백업 파일이 너무 큽니다 (최대 ${MAX_BACKUP_BYTES / 1024 / 1024}MB)` });
                 return;
               }
-              if (!window.confirm('현재 기기의 악보함·학습 기록·레슨 진행을 백업 내용으로 대체할까요? 이 작업은 되돌릴 수 없습니다.')) return;
-              void run('백업 가져오기', async () => backup.importJson(await f.text()));
+              setConfirm({ file: f });
             }}
           />
           <button
             className="btn btn-plain col-span-2 text-err"
-            onClick={() => {
-              if (window.confirm('악보함·학습 기록·레슨 진행·설정을 모두 지울까요? 이 작업은 되돌릴 수 없습니다.')) void run('전체 초기화', () => backup.resetAll());
-            }}
+            onClick={() => setConfirm('reset')}
           >
             전체 초기화
           </button>
@@ -129,6 +161,47 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
         </div>
         <p className="mt-1 text-label text-ink-muted">PIALIT — 소스 코드는 MIT 라이선스(브랜드 이름·로고 제외). 운지 번호는 자동 추천이며 정답이 아닙니다. MIDI 입력으로는 사용한 손가락을 채점하지 않습니다.</p>
       </section>
+      <BottomSheet open={namingOpen} onClose={() => setNamingOpen(false)} title="계이름 표기" description="퀴즈·레슨·건반에 쓰는 음 이름" testId="naming-sheet">
+        {/* 네이티브 라디오: 방향키로 선택(값 즉시 반영), 누르거나 Enter면 닫힘 (리뷰 M3) */}
+        <div className="flex flex-col pb-2" role="radiogroup" aria-label="계이름 표기">
+          {NAMING.map((n) => {
+            const on = snap.settings.naming === n.id;
+            return (
+              <label key={n.id} className="relative flex h-14 cursor-pointer items-center gap-3 rounded-control px-3 text-body font-medium transition-colors active:bg-surface-2 has-[:checked]:font-bold has-[:checked]:text-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+                <input
+                  type="radio"
+                  name="naming"
+                  className="absolute inset-0 z-10 cursor-pointer opacity-0"
+                  checked={on}
+                  {...(on ? { 'data-autofocus': true } : {})}
+                  onChange={() => {
+                    void haptic('selection');
+                    void quiz.updateSettings({ naming: n.id });
+                  }}
+                  onClick={(e) => e.detail > 0 && setNamingOpen(false)}
+                  onKeyDown={(e) => e.key === 'Enter' && setNamingOpen(false)}
+                />
+                <span className="flex-1">{n.label}</span>
+                {on && <IconCheck size={22} />}
+              </label>
+            );
+          })}
+        </div>
+      </BottomSheet>
+      <ConfirmSheet
+        open={confirm !== null}
+        onClose={() => setConfirm(null)}
+        destructive
+        testId="settings-confirm"
+        title={confirm === 'reset' ? '모든 데이터를 지울까요?' : '백업으로 바꿀까요?'}
+        description={confirm === 'reset' ? '악보함·학습 기록·레슨 진행·설정을 모두 지웁니다. 되돌릴 수 없습니다.' : '현재 기기의 악보함·학습 기록·레슨 진행을 백업 내용으로 대체합니다. 되돌릴 수 없습니다.'}
+        confirmLabel={confirm === 'reset' ? '전체 초기화' : '가져오기'}
+        onConfirm={() => {
+          const c = confirm;
+          if (c === 'reset') void run('전체 초기화', async () => (await backup.resetAll(), clearStats()));
+          else if (c) void run('백업 가져오기', async () => (await backup.importJson(await c.file.text()), clearStats()));
+        }}
+      />
     </div>
   );
 }
