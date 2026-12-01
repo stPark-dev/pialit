@@ -78,7 +78,7 @@
 | 2 데이터 모델 | ◐ | PerformanceData·NotationScore·Song(박/초, 붙임줄 합침, 구성 음표 id 보존). **UserEdits(운지 수정 레이어)는 P3에서 구현, 원본 변경 시 noteId 재매칭 미구현** |
 | 3 MIDI 파서 | ☑ | `@tonejs/midi` 어댑터, 단위 11개(퍼징 100회 포함). 라이브러리 인코더의 조표 버그 발견 → 픽스처 생성기에서 우회, 파서는 잘못된 조표를 경고 후 무시 |
 | 4 입력·가상 건반 | ☑ | InputHub, 마우스·터치(pointerdown)·PC 키보드(A~K). E2E-08 통과. 외부 MIDI 포트는 P4 |
-| 5 오디오 | ◐ | smplr 피아노 샘플 + Transport + Worker 타이머, 화면은 `outputLatency` 보정. **수동 지연 보정 UI 미구현, 음질 수동 청취 미실시** |
+| 5 오디오 | ◐ | smplr 피아노 샘플 + Transport + Worker 타이머, 화면은 `outputLatency` 보정. **음질 수동 청취 미실시.** 2026-12-01: 설정 > 소리 지연 측정(딸깍 소리에 맞춰 누르기 → 터치에서 소리까지 지연, 기기에 저장, `src/core/latency/tap-latency.ts`). 측정값을 재생·채점 보정에 쓰는 것은 아직 |
 | 6 피아노 롤 | ☑ | Canvas 2D, 건반과 같은 레이아웃 함수(정렬 오차 ≤ 0.5px 단위 테스트), 손 색 + 왼손 사선 + R/L 표식, 손가락 번호. **60fps는 Android 실기기 미측정** |
 | 7 감상 모드 통합 | ☑ | MIDI 열기 → 재생 → 롤·건반 강조. E2E-01 통과 |
 | 8 운지 엔진 | ◐ | Web Worker 실행, 곡 전체 적용. P3에서 화음 엔진·국소 치환 신뢰도·마디 다시 계산 추가 (Phase 3 진행 상황 참조). forward-backward 신뢰도 미구현 |

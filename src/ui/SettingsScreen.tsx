@@ -3,7 +3,8 @@ import { useQuiz, useQuizSnapshot } from './quiz-context';
 import { IconCheck, IconChevronRight, PialitMark } from './icons';
 import { Segmented } from './motion/Segmented';
 import { BottomSheet, ConfirmSheet } from './motion/BottomSheet';
-import { getHapticsEnabled, getMotionPref, setHapticsEnabled, setMotionPref } from './device-prefs';
+import { getHapticsEnabled, getLatencyResult, getMotionPref, setHapticsEnabled, setMotionPref } from './device-prefs';
+import { LatencyTest } from './LatencyTest';
 import { haptic } from './haptics';
 import { clearStats } from './motion/logic';
 import { Capacitor } from '@capacitor/core';
@@ -38,6 +39,8 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
   const [confirm, setConfirm] = useState<null | 'reset' | { file: File }>(null);
   const [reduceMotion, setReduceMotion] = useState(() => getMotionPref() === 'reduce');
   const [haptics, setHaptics] = useState(getHapticsEnabled);
+  const [latencyOpen, setLatencyOpen] = useState(false);
+  const [latency, setLatency] = useState(() => getLatencyResult()?.ms ?? null);
 
   const run = async (what: string, fn: () => Promise<void>) => {
     try {
@@ -109,6 +112,17 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
           />
         </label>
         )}
+      </section>
+      <section className={card} aria-labelledby="set-sound">
+        <h2 id="set-sound" className="section-title">소리</h2>
+        <button type="button" className="mt-3 -mx-2 flex w-[calc(100%+16px)] items-center gap-3 rounded-control px-2 py-2.5 text-left transition-colors focus-visible:outline-offset-[-2px] active:bg-surface-2" onClick={() => setLatencyOpen(true)} aria-haspopup="dialog" data-testid="latency-open">
+          <span className="flex-1">
+            <span className="block text-body font-medium">소리 지연 측정</span>
+            <span className="block text-label text-ink-muted" data-oneline>건반을 누르고 소리가 나기까지</span>
+          </span>
+          <span className="text-body font-semibold text-accent">{latency === null ? '재기' : `${latency}ms`}</span>
+          <IconChevronRight size={20} className="text-ink-muted" />
+        </button>
       </section>
       <section className={card} aria-labelledby="set-quiz">
         <h2 id="set-quiz" className="section-title">퀴즈</h2>
@@ -195,6 +209,9 @@ export function SettingsScreen({ backup, onDataChanged }: { backup: BackupServic
             );
           })}
         </div>
+      </BottomSheet>
+      <BottomSheet open={latencyOpen} onClose={() => setLatencyOpen(false)} title="소리 지연 측정" testId="latency-sheet">
+        <LatencyTest onSaved={setLatency} />
       </BottomSheet>
       <ConfirmSheet
         open={confirm !== null}

@@ -36,3 +36,19 @@ export function setMotionPref(pref: MotionPref): void {
 
 export const getHapticsEnabled = (): boolean => read(HAPTICS_KEY) !== 'off';
 export const setHapticsEnabled = (on: boolean): void => write(HAPTICS_KEY, on ? null : 'off');
+
+/** 마지막으로 잰 터치→소리 지연 (기기마다 다름) */
+export interface LatencyResult {
+  readonly ms: number;
+  readonly at: number;
+}
+const LATENCY_KEY = 'pialit-latency';
+export function getLatencyResult(): LatencyResult | null {
+  try {
+    const v = JSON.parse(read(LATENCY_KEY) ?? 'null') as LatencyResult | null;
+    return v && Number.isFinite(v.ms) && Number.isFinite(v.at) ? v : null;
+  } catch {
+    return null;
+  }
+}
+export const setLatencyResult = (r: LatencyResult): void => write(LATENCY_KEY, JSON.stringify(r));

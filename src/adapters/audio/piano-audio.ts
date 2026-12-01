@@ -76,6 +76,34 @@ export class PianoAudio implements AudioSink {
     if (this.scheduled.length > 512) this.scheduled = this.scheduled.filter((s) => s.end > t);
   }
 
+  /**
+   * 지연 측정용 딸깍 소리 count개를 periodSec 간격으로 예약하고, 각 소리를 "예약한" 시각을 performance.now 기준 ms로 돌려준다.
+   * (실제로 들리는 시각은 여기에 출력 지연이 더해진다 — 측정은 그 차이까지 포함해야 하므로 예약 시각을 쓴다)
+   * currentTime은 오디오 버퍼 단위로만 갱신되므로, 잠깐 동안 여러 번 재서 "performance.now − currentTime"의 최솟값을 쓴다
+   * (값이 오래될수록 차이가 커지므로 최솟값이 실제에 가장 가깝다).
+   */
+  async probeClicks(count: number, periodSec: number, leadSec = 0.6): Promise<number[]> {
+    let offset = Infinity;
+    const until = performance.now() + 80;
+    while (performance.now() < until) {
+      offset = Math.min(offset, performance.now() - this.ctx.currentTime * 1000);
+      await new Promise((r) => setTimeout(r, 4));
+    }
+    const start = this.ctx.currentTime + leadSec;
+    const out: number[] = [];
+    for (let i = 0; i < count; i++) {
+      const when = start + i * periodSec;
+      this.scheduleClick(when, i % 4 === 0);
+      out.push(when * 1000 + offset);
+    }
+    return out;
+  }
+
+  /** 아직 울리지 않은 지연 측정용 딸깍 소리 취소 (측정 창을 닫을 때) */
+  cancelProbeClicks(): void {
+    this.cancelClicks(this.ctx.currentTime);
+  }
+
   /** 메트로놈: 짧은 발진음, 마디 첫 박은 높은 음 */
   private scheduleClick(when: number, accent: boolean): void {
     this.scheduledClicks++;
