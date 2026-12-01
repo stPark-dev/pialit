@@ -9,7 +9,8 @@
 > **Phase 2 기능 구현 완료 (2026-11-30).** 화면: 오늘 · 레슨 · 퀴즈 · 악보함 · 설정 (+ 곡 연습)
 > 동작·테스트가 확인된 것: 기초 레슨 12개(직접 해보기·미니 퀴즈), 악보 읽기 퀴즈(적응형 복습·숙련도), 악보함(MIDI·MusicXML·MXL) → 연습(악보·롤·건반, 원본·추천 운지), 백업·복원, 오프라인 실행, 테마, 첫 실행 안내.
 > Phase 3 진행 중: 구간 반복·메트로놈·연습 모드(감상·따라 치기·대기), **운지 편집**(번호 고정·손 바꾸기·다른 선택지와 이유·마디 다시 계산, 원본과 따로 저장, 번호를 넣은 MusicXML 내보내기).
-> 아직 없음: MIDI→악보 변환, 화음·양손 운지, 손 분리 엔진, 외부 MIDI 기기, 박자·조표 레슨. MIDI 손 구분은 임시 규칙. 운지 정확도는 PIG 평가 전.
+> **화음·다성부 운지**(지속음 포함)와 **비용 기반 손 분리**(MIDI 자동 추정)도 들어감.
+> 아직 없음: MIDI→악보 변환, 외부 MIDI 기기, 박자·조표 레슨. 운지·손 분리 정확도는 소규모 확인만 (PIG·대보표 평가 세트 필요).
 > 상세: [ROADMAP.md](ROADMAP.md)
 
 ```bash
@@ -19,6 +20,22 @@ npm run e2e         # 브라우저 스파이크 테스트 (Playwright, 시스템
 npm run eval:pig    # PIG 운지 평가 (data/pig/ 에 데이터 필요)
 npm run dev         # 앱: http://localhost:5173 · 스파이크: /spikes/osmd.html, /spikes/audio-timing.html
 ```
+
+### 안드로이드 앱 (Capacitor)
+
+웹 빌드(`dist/`)를 APK에 넣어 서버 없이 실행한다. 필요: JDK 21, Android SDK(`ANDROID_HOME`), USB 디버깅을 켠 폰.
+
+```bash
+npm run android:apk      # 웹 빌드 → android/ 동기화 → 디버그 APK (android/app/build/outputs/apk/debug/)
+npm run android:install  # 연결된 폰에 설치 (adb)
+```
+
+- 앱 안에서는 서비스 워커를 등록하지 않는다(업데이트는 APK 교체). 피아노 음원은 처음 한 번 인터넷에서 받아 캐시한다.
+- 휴대폰 뒤로 가기: 연습 화면 → 악보함, 그 밖에는 앱 안의 이전 화면, 첫 화면에서는 앱 종료 (`src/ui/platform.ts`).
+- 상태바 아이콘 색은 앱 테마(설정의 라이트/다크)를 따른다.
+- APK를 다시 설치·배포할 때는 `android/app/build.gradle`의 `versionCode`를 올린다.
+- APK에는 웹 의존성(THIRD_PARTY_NOTICES.md) 외에 Capacitor Android(MIT)와 AndroidX 라이브러리(Apache-2.0)가 들어간다. 스토어 배포 전 고지 추가 필요.
+- 스토어용 서명 APK/AAB는 아직 없음(서명 키 필요).
 
 ## 문서
 

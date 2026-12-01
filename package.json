@@ -12,9 +12,14 @@
     "typecheck": "tsc -b --noEmit",
     "e2e": "playwright test",
     "eval:pig": "tsx tools/eval/run-pig.ts",
-    "licenses": "tsx tools/licenses/gen-notices.ts"
+    "licenses": "tsx tools/licenses/gen-notices.ts",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "android:install": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
     "@tonejs/midi": "^2.0.28",
     "fflate": "^0.8.3",
     "opensheetmusicdisplay": "^3.0.0",
@@ -24,6 +29,8 @@
     "vexflow": "^5.0.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.19.4",

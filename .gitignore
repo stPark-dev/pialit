@@ -2,9 +2,11 @@ node_modules
 dist
 coverage
 data/pig
+data/midi
 test-results
 playwright-report
 spikes/output
 *.zip
 .env*
 .cache
+tsconfig.tsbuildinfo

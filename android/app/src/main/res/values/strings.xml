@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">PIALIT</string>
+    <string name="title_activity_main">PIALIT</string>
+    <string name="package_name">io.github.stparkdev.pialit</string>
+    <string name="custom_url_scheme">io.github.stparkdev.pialit</string>
+</resources>

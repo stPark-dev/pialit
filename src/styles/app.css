@@ -186,6 +186,11 @@ body {
 
 html, body, #root { height: 100%; }
 body { margin: 0; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+/* 안드로이드 앱·홈 화면 설치 시 화면이 상태바·내비게이션 바 밑까지 그려지므로 그만큼 비운다 (데스크톱은 0) */
+#root {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }

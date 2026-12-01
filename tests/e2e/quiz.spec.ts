@@ -28,10 +28,9 @@ test('T01: 정답은 자동 진행, 오답은 정답 표시 후 "다음", 숫자
   page.on('pageerror', (e) => errors.push(e.message));
   await setup(page, '계이름 맞히기');
   await page.screenshot({ path: 'spikes/output/quiz-t01.png' });
-  // 1번: 정답 클릭
+  // 1번: 정답 클릭 → 자동 진행 (정답 표시는 300ms만 보여 부하가 있으면 놓칠 수 있으므로, 오답이면 멈추는 진행으로 확인)
   let note = (await currentNote(page))!;
   await page.getByTestId(`answer-${note[0]}`).click();
-  await expect(page.getByTestId('quiz-feedback')).toContainText('✓ 정답');
   await expect(page.getByTestId('quiz-progress')).toHaveText('2 / 10');
   // 2번: 오답
   note = (await currentNote(page))!;
@@ -45,7 +44,7 @@ test('T01: 정답은 자동 진행, 오답은 정답 표시 후 "다음", 숫자
     await expect(page.getByTestId('quiz-progress')).toHaveText(`${i} / 10`);
     note = (await currentNote(page))!;
     await page.keyboard.press(String('CDEFGAB'.indexOf(note[0]!) + 1));
-    await expect(page.getByTestId('quiz-feedback')).toContainText('✓ 정답');
+    if (i < 10) await expect(page.getByTestId('quiz-progress')).toHaveText(`${i + 1} / 10`);
   }
   await expect(page.getByTestId('quiz-summary')).toBeVisible();
   await expect(page.getByTestId('quiz-summary')).toContainText('9 / 10');
@@ -65,7 +64,7 @@ test('T02: 오선 음표에 맞는 건반 누르기 (옥타브까지), 오답이
   await setup(page, '건반 누르기');
   let note = (await currentNote(page))!;
   await page.locator(`[data-midi="${midiOf(note)}"]`).dispatchEvent('pointerdown');
-  await expect(page.getByTestId('quiz-feedback')).toContainText('✓ 정답');
+  // 정답 표시는 300ms 뒤 자동 진행으로 사라지므로, 멈추지 않고 넘어갔는지로 확인 (오답이면 멈춤)
   await expect(page.getByTestId('quiz-progress')).toHaveText('2 / 10');
   note = (await currentNote(page))!;
   const target = midiOf(note);
@@ -93,7 +92,7 @@ test('T03: 표시된 건반의 음을 4개 보기에서 고르기', async ({ pag
   const idx = notes.findIndex((n) => n && midiOf(n) === targetMidi);
   expect(idx).toBeGreaterThanOrEqual(0);
   await choices.nth(idx).click();
-  await expect(page.getByTestId('quiz-feedback')).toContainText('✓ 정답');
+  await expect(page.getByTestId('quiz-progress')).toHaveText('2 / 10');
 });
 
 test('리뷰 높음-4: 건반을 키보드(포커스 + Enter)로 눌러 답하고, 건반·보기에 접근성 이름이 있음', async ({ page }) => {
@@ -104,7 +103,8 @@ test('리뷰 높음-4: 건반을 키보드(포커스 + Enter)로 눌러 답하�
   await expect(key).not.toHaveAttribute('aria-label', '건반');
   await key.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('quiz-feedback')).toContainText('✓ 정답');
+  // 정답이면 자동 진행 (오답이면 "다음"을 기다리며 멈춤)
+  await expect(page.getByTestId('quiz-progress')).toHaveText('2 / 10');
 });
 
 test('리뷰 높음-4: 음표 고르기 보기는 오선 위치를 읽어 줌', async ({ page }) => {
@@ -135,4 +135,16 @@ test('휴대폰 뒤로 가기: 앱 안에서 이전 화면으로', async ({ page
   await page.getByTestId('nav-library').click();
   await page.goBack();
   await expect(page.getByTestId('nav-quiz')).toHaveAttribute('aria-current', 'page');
+});
+
+test('정답 피드백 "✓ 정답"이 표시된 뒤 자동 진행 (시계를 멈춰 300ms 표시를 확인)', async ({ page }) => {
+  await page.clock.install();
+  await setup(page, '계이름 맞히기');
+  const note = (await currentNote(page))!;
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByTestId(`answer-${note[0]}`).click();
+  await expect(page.getByTestId('quiz-feedback')).toContainText('✓ 정답');
+  await expect(page.getByTestId('quiz-progress')).toHaveText('1 / 10');
+  await page.clock.runFor(400);
+  await expect(page.getByTestId('quiz-progress')).toHaveText('2 / 10');
 });

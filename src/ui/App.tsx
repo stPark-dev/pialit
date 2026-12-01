@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { App as NativeApp } from '@capacitor/app';
 import { PracticeSession } from '../app/practice-session';
 import { QuizService } from '../app/quiz-service';
 import { LessonService } from '../app/lesson-service';
@@ -15,6 +17,7 @@ import { TodayScreen } from './TodayScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { ErrorBoundary } from './ErrorBoundary';
 import { UpdateBanner } from './UpdateBanner';
+import { backButtonAction } from './platform';
 
 // VexFlow(악보 폰트 포함)를 쓰는 화면은 처음 열 때만 불러온다
 const QuizScreen = lazy(() => import('./QuizScreen').then((m) => ({ default: m.QuizScreen })));
@@ -61,6 +64,24 @@ export function App() {
     // 화면 이동은 기록에 쌓아 안드로이드 뒤로 가기가 앱 안에서 동작하게 한다
     if (s !== 'practice' && fromHash() !== s) window.history.pushState(null, '', `#/${s}`);
   };
+
+  // 안드로이드 앱(Capacitor)의 뒤로 가기 — 브라우저에서는 기록(popstate)이 대신한다
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const handle = NativeApp.addListener('backButton', ({ canGoBack }) => {
+      const action = backButtonAction(screenRef.current, canGoBack);
+      if (action === 'leave-practice') {
+        session.close();
+        goRef.current('library');
+      } else if (action === 'history-back') window.history.back();
+      else void NativeApp.exitApp();
+    });
+    return () => void handle.then((h) => h.remove());
+  }, [session]);
 
   useEffect(() => {
     const onNav = () => setScreen((cur) => (cur === 'practice' ? cur : fromHash()));
